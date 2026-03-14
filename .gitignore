@@ -40,7 +40,7 @@ desktop.ini
 *.swo
 
 # --- Archivos Temporales y Documentación ---
-*.md
+GEMINI.md
 .gemini/
 tmp/
 
