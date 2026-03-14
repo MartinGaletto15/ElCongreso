@@ -1,0 +1,49 @@
+# --- Dependencias y Build ---
+node_modules/
+dist/
+build/
+package-lock.json
+
+# --- Archivos de Configuración Sensibles (Seguridad) ---
+.env
+.env.*
+!.env.example
+
+# --- Logs y Debugging ---
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+.pnpm-debug.log*
+
+# --- Aplicaciones y Base de Datos ---
+apps/api/logs/
+apps/bot/logs/
+apps/api/database/*.db
+apps/api/database/*.sqlite
+
+# --- Archivos de Diseño y Pruebas Locales ---
+*.drawio
+*.http
+
+# --- Archivos del Sistema Operativo ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- IDEs y Editores de Código ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Archivos Temporales y Documentación ---
+*.md
+.gemini/
+tmp/
+
+# --- Casos Especiales ---
+# Nota: No es recomendable ignorar package.json, pero lo incluyo si es tu decisión.
+# package.json

@@ -1,0 +1,97 @@
+import { logger } from "../logs/logger.js";
+import { t } from "../utils/translator.js";
+
+export class VoteManager {
+    constructor(room, notify) {
+        this.room = room;
+        this.notify = notify;
+        this.votes = new Set(); // Usamos Set para evitar duplicados y facilitar el conteo
+        this.banned = new Set();
+        this.voterNames = [];
+        this.playerToKick = null;
+        this.timeout = null;
+    }
+
+    vote(player, targetId) {
+        // 1. Verificamos si ya hay una votación en curso
+        if (this.playerToKick && this.playerToKick.id !== targetId) {
+            this.notify.vote(t("VOTING.ACTIVE_VOTE_EXISTS", { name: this.playerToKick.name }), player.id);
+            return;
+        }
+
+        // 2. Si es el primer voto, iniciamos el proceso
+        if (!this.playerToKick) {
+            const target = this.room.getPlayer(targetId);
+            if (!target) return this.notify.vote(t("VOTING.TARGET_NOT_FOUND"), player.id);
+
+            this.playerToKick = target;
+            this.timeout = this._startTimeout();
+            logger.info(`JUICIO POLÍTICO: Iniciado por ${player.name} contra ${target.name}`);
+            this.notify.vote(t("VOTING.VOTE_STARTED", { player: player.name, target: target.name }));
+            this.notify.info(t("VOTING.VOTE_INFO"));
+        }
+
+        // 3. Registrar el voto si no votó antes
+        if (this.votes.has(player.id)) {
+            this.notify.vote(t("VOTING.ALREADY_VOTED"), player.id);
+            return;
+        }
+
+        this.votes.add(player.id);
+        this.voterNames.push(player.name);
+        logger.info(`VOTO: ${player.name} votó a favor. Total: ${this.votes.size} votos.`);
+
+        this._checkResults();
+    }
+
+    _checkResults() {
+        const playersList = this.room.getPlayerList();
+        const currentVotes = this.votes.size;
+        // Quórum: Necesitamos más de la mitad de los presentes (mínimo 2 votos para evitar auto-kicks)
+        const needVotes = Math.max(2, Math.ceil(playersList.length / 2));
+
+        if (currentVotes >= needVotes) {
+            this._executeKick();
+        } else {
+            this.notify.vote(t("VOTING.VOTE_REGISTERED", { current: currentVotes, needed: needVotes }));
+        }
+    }
+
+    _executeKick() {
+        if (!this.playerToKick) return;
+        const namesList = this.voterNames.join(", ");
+
+        logger.info(`KICK: ${this.playerToKick.name} expulsado por votación. Votantes: ${namesList}`);
+        this.notify.vote(t("VOTING.KICK_EXECUTED", { name: this.playerToKick.name, voters: namesList }));
+        this.room.kickPlayer(this.playerToKick.id, "Expulsado por votación popular. [15 minutos]", true);
+        this.banned.add(this.playerToKick.id);
+        this._restartBan(this.playerToKick);
+        this._restartVote();
+    }
+
+    _startTimeout() {
+        if (this.timeout) clearTimeout(this.timeout);
+        return setTimeout(() => {
+            if (this.playerToKick) {
+                logger.info(`VOTACIÓN FINALIZADA: No se alcanzó quórum para kickear a ${this.playerToKick.name}`);
+                this.notify.vote(t("VOTING.SESSION_CLOSED", { name: this.playerToKick.name }));
+                this._restartVote();
+            }
+        }, 90000);
+    }
+
+    _restartVote() {
+        if (this.timeout) clearTimeout(this.timeout);
+        this.votes.clear();
+        this.voterNames = [];
+        this.playerToKick = null;
+        this.timeout = null;
+    }
+
+    _restartBan(player) {
+        setTimeout(() => {
+            this.banned.delete(player.id);
+            this.room.clearBan(player.id);
+        }, 900000); // 15 minutos
+    }
+}

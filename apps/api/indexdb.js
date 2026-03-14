@@ -1,0 +1,31 @@
+import express from 'express';
+import dotenv from 'dotenv';
+import router from './src/routes/index.js';
+import { sequelize } from './src/models/index.js'; // <--- 1. Importa la instancia de sequelize
+import { logger } from './src/utils/logger.js';
+
+dotenv.config();
+const app = express();
+
+app.use(express.json());
+
+app.use('/api', router);
+
+const PORT = 3000;
+
+// 2. Envuelve el inicio del servidor en una función asíncrona para sincronizar la DB primero
+const startServer = async () => {
+    try {
+        // sync({ force: false }) crea las tablas si no existen, pero no borra datos previos
+        await sequelize.sync({ force: false });
+        logger.info('📦 Base de datos sincronizada correctamente.');
+
+        app.listen(PORT, () => {
+            logger.info(`🚀 El Congreso está sesionando en http://localhost:${PORT}`);
+        });
+    } catch (error) {
+        logger.error(`❌ Error al conectar con la base de datos: ${error}`);
+    }
+};
+
+startServer();

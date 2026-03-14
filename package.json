@@ -1,0 +1,23 @@
+{
+  "name": "politicbot-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "start:bot": "npm start --workspace=@politicbot/bot",
+    "start:api": "npm start --workspace=@politicbot/api",
+    "test": "jest"
+  },
+  "devDependencies": {
+    "@babel/preset-env": "^7.29.0",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.4.6"
+  },
+  "overrides": {
+    "tar": "^6.2.1"
+  }
+}

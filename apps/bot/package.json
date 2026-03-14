@@ -1,0 +1,13 @@
+{
+    "name": "@politicbot/bot",
+    "version": "1.0.0",
+    "type": "module",
+    "scripts": {
+        "start": "node --env-file=../../.env haxball.js"
+    },
+    "dependencies": {
+        "dotenv": "^17.2.4",
+        "haxball.js": "^4.0.1",
+        "@congreso/shared": "*"
+    }
+}
