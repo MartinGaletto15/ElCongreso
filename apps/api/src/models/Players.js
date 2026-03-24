@@ -25,4 +25,9 @@ Object.keys(PLAYER_SCHEMA).forEach(field => {
     };
 });
 
+columns['idTempHaxball'] = {
+    type: DataTypes.INTEGER,
+    allowNull: true
+};
+
 export const Players = sequelize.define("players", columns, { timestamps: true });

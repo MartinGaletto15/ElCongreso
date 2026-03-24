@@ -1,0 +1,3 @@
+Baneos:
+    1 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
+    2 - definir un rol especifico para los moderadores

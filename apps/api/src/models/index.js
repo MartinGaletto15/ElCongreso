@@ -18,6 +18,7 @@ Kits.belongsTo(Users, { foreignKey: 'idUser' });
 // Estas siguen ligadas al historial del Jugador (su identidad en el juego)
 Players.hasMany(Bans, { foreignKey: 'auth' });
 Bans.belongsTo(Players, { foreignKey: 'auth' });
+Bans.belongsTo(Players, { foreignKey: 'authAdmin', as: 'admin' });
 
 Players.hasMany(Suggestions, { foreignKey: 'auth' });
 Suggestions.belongsTo(Players, { foreignKey: 'auth' });

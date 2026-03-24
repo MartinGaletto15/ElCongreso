@@ -25,7 +25,7 @@ export const Bans = sequelize.define("bans", {
         allowNull: false
     },
     typeof: {
-        type: DataTypes.ENUM("banPerformance", "banwarns", "ban", "mute", "kick"),
+        type: DataTypes.ENUM("BanWarns", "FastBan", "StandarBan", "WeekBan", "PermaBan"),
         allowNull: false
     }
 }, { timestamps: true });

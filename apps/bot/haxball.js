@@ -15,6 +15,7 @@ import { TerminalHandler } from './commands/TerminalHandler.js';
 import { TRAINING_MAP, X3_MAP } from './maps/maps.js';
 import { MVP } from './logic/MVP.js';
 import { VoteManager } from './logic/votes.js';
+import { GetBanByAuth, CreateBan } from './fetchs/BansFetchs.js';
 
 // Función obligatoria de inicio según la documentación
 export function initRoom() {
@@ -35,7 +36,7 @@ export function initRoom() {
         const notify = notifications(room);
         const state = State;
 
-        const voteManager = new VoteManager(room, notify)
+        const voteManager = new VoteManager(room, notify, state)
         const mvpManager = new MVP(room, notify, state);
         const teams = new TeamManager(room, state, notify);
         const gameEvents = new GameEventManager(room, notify, teams, state, mvpManager);
@@ -97,6 +98,41 @@ export function initRoom() {
         room.onPlayerBallKick = (player) => { gameEvents.onPlayerBallKick(player); };
 
         room.onPlayerTeamChange = (p) => roomEvents.onTeamChange(p);
+        room.onPlayerKicked = async (player, reason, ban, byPlayer) => {
+            if (byPlayer) {
+                logger.info(`Jugador ${player.name} ${ban ? 'baneado' : 'expulsado'} por ${byPlayer.name}. Razón: ${reason}`);
+            } else {
+                logger.info(`Jugador ${player.name} ${ban ? 'baneado' : 'expulsado'} por el sistema. Razón: ${reason}`);
+            }
+
+            if (ban) {
+                const auth = state.getSession(player.id)?.persistence.auth;
+                const authByPlayer = byPlayer ? state.getSession(byPlayer.id)?.persistence.auth : "System";
+
+                if (!auth) {
+                    logger.error(`No se pudo obtener el Auth para banear al jugador ${player.name} (ID: ${player.id})`);
+                    return;
+                }
+
+                const HaveBan = await GetBanByAuth(auth);
+
+                if (HaveBan.status === 404) {
+                    await CreateBan({
+                        auth: auth,
+                        authAdmin: authByPlayer || "System",
+                        reason: reason,
+                        duration: 1,
+                        typeBan: 'FastBan'
+                    });
+                }
+                
+                // Si Haxball aplicó un ban nativo (por IP), lo limpiamos para que el Bot
+                // gestione el reingreso basándose en la base de datos y pueda mostrar el mensaje.
+                if (ban) {
+                    room.clearBan(player.id);
+                }
+            }
+        };
 
         // Lógica de Chat y Comandos
         room.onPlayerChat = (player, message) => {

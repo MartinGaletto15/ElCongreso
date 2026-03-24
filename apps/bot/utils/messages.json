@@ -27,7 +27,8 @@
         "SPAM_SILENCE": "🔇 Has alcanzado {{count}} advertencias. Silenciado por {{seconds}}s.",
         "ADMIN_SILENCE": "🔇 Se le ha aplicado el Silencio Administrativo por 30 segundos.",
         "SILENCE_EXPIRED": "🔊 Tu silencio ha expirado. Compórtate.",
-        "MUTE_ERROR_ACTIVE": "🔇 Estás silenciado. Podrás hablar en {{seconds}}s."
+        "MUTE_ERROR_ACTIVE": "🔇 Estás silenciado. Podrás hablar en {{seconds}}s.",
+        "HIERARCHY_ERROR": "⚠️ No tiene autoridad sobre este ciudadano. Jerarquía insuficiente."
     },
     "MATCH": {
         "VICTORY_SUMMARY": "🏆 ¡Final del partido!\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}",
@@ -44,7 +45,7 @@
     },
     "COMMANDS": {
         "HELP_GENERAL": "Comandos:\n !help, !bb, !ds, !afk, !votekick + <id>",
-        "HELP_ADMIN": "Comandos de Admin:\n !rr - Reinicia, !adminkick + <id> - Expulsa, !adminban + <id> - Expulsa y banea",
+        "HELP_ADMIN": "Comandos de Admin:\n !rr - Reinicia, !adminkick + <id> + <reason>\n !adminban + <id> + <typeBan> + <reason>\n !adminwarn + <id> + <reason>",
         "HELP_DEV": "Comandos de Dev:\n !testmsg, !ids, !msg, !mvp, !infoafk <id>",
         "NOT_FOUND": "🚫 Ese comando no existe.",
         "DISCORD_LINK": "📢 Canal oficial del Congreso: {{url}}",

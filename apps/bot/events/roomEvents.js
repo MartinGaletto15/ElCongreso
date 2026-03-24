@@ -2,6 +2,7 @@ import { logger } from "../logs/logger.js";
 import { roomConfig } from "../config/roomConfig.js";
 import { t } from "../utils/translator.js";
 import { CreatePlayer, GetPlayerData, UpdatePlayer } from "../fetchs/PlayerFetchs.js";
+import { GetBanByAuth } from "../fetchs/BansFetchs.js";
 
 export class RoomEvents {
     constructor(room, notify, teams, state) {
@@ -16,11 +17,32 @@ export class RoomEvents {
 
     // Maneja la entrada de un nuevo jugador.
     async onJoin(player) {
-        let playerData = await GetPlayerData(player.auth);
 
+        // Verifico si el jugador esta baneado
+        const ban = await GetBanByAuth(player.auth);
+        if (ban && ban.status === 200 && ban.data) {
+            if (ban.data.cleaned) {
+                this.room.clearBan(player.id);
+            } else {
+                const dateObj = new Date(ban.data.expiresAt);
+                const localDate = dateObj.toLocaleDateString('es-AR');
+                const localTime = dateObj.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+                if (ban.data.reason) {
+                    this.room.kickPlayer(player.id, `Baneado hasta el ${localDate} a las ${localTime} por: ${ban.data.reason}`, false);
+                } else {
+                    this.room.kickPlayer(player.id, `Baneado hasta el ${localDate} a las ${localTime}`, false);
+                }
+                return;
+            }
+        }
+
+        let playerData = await GetPlayerData(player.auth);
         if (!playerData) {
-            playerData = await CreatePlayer({ username: player.name, auth: player.auth });
+            playerData = await CreatePlayer({ username: player.name, auth: player.auth, idTempHaxball: player.id });
             logger.info(`Jugador ${player.name} registrado por primera vez.`);
+        } else {
+            // Actualizamos el ID temporal aunque ya exista el jugador
+            await UpdatePlayer(player.auth, { idTempHaxball: player.id });
         }
 
         // 1. Cargamos al State (aquí el DTO hace su magia)
@@ -57,9 +79,9 @@ export class RoomEvents {
             this.notify.info(t("SESSION.USER_RESIGNATION", { name: player.name }));
         }
         const payload = this.state.prepareUpdatePayload(player);
-        this.state.removeSession(player.id);
         if (!payload) return;
         UpdatePlayer(player.auth, payload);
+        this.state.removeSession(player.id);
         logger.info("sale de onleave")
     }
 

@@ -31,10 +31,39 @@ export const CreateBan = async (data, token = null) => {
             headers: getRequestHeaders(token),
             body: JSON.stringify(data)
         });
-        return response.ok ? await response.json() : null;
+        const json = response.ok ? await response.json() : null;
+        return { status: response.status, data: json };
     } catch (error) {
         logger.error(`Error creating ban: ${error}`);
-        return null;
+        return { status: 500, data: null };
+    }
+};
+
+export const GetBanByAuth = async (auth) => {
+    try {
+        const response = await fetch(`${API_URL}/bans/${auth}`, {
+            method: 'GET',
+            headers: getRequestHeaders()
+        });
+        const json = response.ok ? await response.json() : null;
+        return { status: response.status, data: json };
+    } catch (error) {
+        logger.error(`Error getting ban: ${error}`);
+        return { status: 500, data: null };
+    }
+};
+
+export const AddWarnByAuth = async (auth) => {
+    try {
+        const response = await fetch(`${API_URL}/bans/warn/${auth}`, {
+            method: 'GET',
+            headers: getRequestHeaders()
+        });
+        const json = response.ok ? await response.json() : null;
+        return { status: response.status, data: json };
+    } catch (error) {
+        logger.error(`Error adding warn: ${error}`);
+        return { status: 500, data: null };
     }
 };
 

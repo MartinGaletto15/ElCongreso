@@ -2,11 +2,11 @@ export const roomConfig = {
     roomName: "x3 Gana sigue politico prueba host",
     playerName: "Bot-Presidente",
     maxPlayers: 15,
-    public: true,
+    public: false,
     noPlayer: true,
 
 
-    token: "thr1.AAAAAGmRyA8-oVLSC4fKSg.1rS64O2b66Y",
+    token: "thr1.AAAAAGnB7GkDs-qpcINPQw.eAgrbciMDf0",
     playerLimitForTeam: 3,
     goals: 3,
     timeLimit: 3,

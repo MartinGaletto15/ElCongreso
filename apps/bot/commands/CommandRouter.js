@@ -2,6 +2,7 @@ import { t } from "../utils/translator.js";
 import { AdminCommandManager } from "./adminCommands.js";
 import { PlayerCommandManager } from "./playerCommands.js";
 import { DevCommandManager } from "./devCommands.js";
+import { DeleteBan } from "../fetchs/BansFetchs.js";
 
 export class CommandRouter {
     constructor(room, notify, state, afk, VoteManager, gameEvents) {
@@ -10,6 +11,7 @@ export class CommandRouter {
         this.playerCmds = new PlayerCommandManager(room, notify, state, afk, VoteManager);
         this.devCmds = new DevCommandManager(room, notify, state, gameEvents);
 
+        this.room = room;
         this.notify = notify;
     }
 
@@ -22,9 +24,33 @@ export class CommandRouter {
         const command = args[0].toLowerCase();
         const params = args.slice(1);
 
-        // 1. Intentar Admin
-        // 2. Intentar Dev
+        // 1. Intentar Comandos de Infraestructura / Nativos
         if (player.admin) {
+            if (command === "clearbans") {
+                this.room.clearBans();
+                this.notify.success(t("COMMANDS.ADMIN_CLEARBANS"), player.id);
+                return false;
+            }
+            if (command === "clearban") {
+                const id = parseInt(params[0]);
+                if (!isNaN(id)) {
+                    this.room.clearBan(id);
+                    this.notify.success(t("COMMANDS.ADMIN_CLEARBAN", { id }), player.id);
+                }
+                return false;
+            }
+            if (command === "unban") {
+                const auth = params[0];
+                if (auth) {
+                    DeleteBan(auth).then(success => {
+                        if (success) this.notify.success(t("COMMANDS.ADMIN_UNBAN_SUCCESS"), player.id);
+                        else this.notify.alert(t("COMMANDS.ADMIN_UNBAN_ERROR"), player.id);
+                    });
+                }
+                return false;
+            }
+
+            // 2. Intentar Admin Managers
             if (!this.adminCmds.execute(player, command, params)) return false;
             if (!this.devCmds.execute(player, command, params)) return false;
         }

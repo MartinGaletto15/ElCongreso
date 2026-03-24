@@ -2,9 +2,10 @@ import { logger } from "../logs/logger.js";
 import { t } from "../utils/translator.js";
 
 export class VoteManager {
-    constructor(room, notify) {
+    constructor(room, notify, state) {
         this.room = room;
         this.notify = notify;
+        this.state = state;
         this.votes = new Set(); // Usamos Set para evitar duplicados y facilitar el conteo
         this.banned = new Set();
         this.voterNames = [];
@@ -23,6 +24,22 @@ export class VoteManager {
         if (!this.playerToKick) {
             const target = this.room.getPlayer(targetId);
             if (!target) return this.notify.vote(t("VOTING.TARGET_NOT_FOUND"), player.id);
+
+            // --- JERARQUÍA EN VOTICIÓN ---
+            const executorSession = this.state.getSession(player.id);
+            const targetSession = this.state.getSession(targetId);
+
+            if (executorSession && targetSession) {
+                const ROLE_LEVELS = { 'player': 0, 'mod': 1, 'admin': 2, 'owner': 3 };
+                const executorLevel = ROLE_LEVELS[executorSession.persistence.role] || 0;
+                const targetLevel = ROLE_LEVELS[targetSession.persistence.role] || 0;
+
+                // Un player no puede iniciar votación contra alguien de rango superior.
+                if (targetLevel > 0 && executorLevel <= targetLevel) {
+                    this.notify.alert(t("MODERATION.HIERARCHY_ERROR"), player.id);
+                    return;
+                }
+            }
 
             this.playerToKick = target;
             this.timeout = this._startTimeout();

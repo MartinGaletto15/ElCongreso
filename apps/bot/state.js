@@ -3,11 +3,15 @@ import { toPlayerDTO } from './utils/playersDTO.js';
 class StateManager {
     constructor() {
         this.sessions = new Map(); // Gestión de sesiones por ID de Haxball
+        this.limbo = new Map(); // Sesiones eliminadas recientemente para evitar race conditions (Limbo)
     }
 
     // --- GESTIÓN DE MEMORIA ---
 
     createSession(player, dbData) {
+        // Al crear una sesión nueva, limpiamos cualquier rastro del ID en el limbo para evitar conflictos
+        this.limbo.delete(player.id);
+
         // El DTO limpia y estructura los datos de la DB inmediatamente
         const persistence = toPlayerDTO(dbData || { auth: player.auth, name: player.name });
 
@@ -59,7 +63,8 @@ class StateManager {
     }
 
     getSession(playerId) {
-        return this.sessions.get(playerId);
+        // Buscamos primero en sesiones activas, y si no existe (posible race condition de salida), buscamos en el Limbo
+        return this.sessions.get(playerId) || this.limbo.get(playerId);
     }
 
     prepareUpdatePayload(player) {
@@ -104,7 +109,18 @@ class StateManager {
     }
 
     removeSession(playerId) {
-        this.sessions.delete(playerId);
+        const session = this.sessions.get(playerId);
+        if (session) {
+            // El motor de Haxball dispara Leave y Kick casi simultáneamente.
+            // Movemos la sesión a un "Limbo" temporal por 5 segundos antes de borrarla definitivamente.
+            this.limbo.set(playerId, session);
+            this.sessions.delete(playerId);
+
+            // Limpieza automática tras 5 segundos para no saturar la memoria
+            setTimeout(() => {
+                this.limbo.delete(playerId);
+            }, 5000);
+        }
     }
 }
 

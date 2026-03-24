@@ -11,7 +11,7 @@ export const PLAYER_SCHEMA = {
     },
     role: {
         type: "enum",
-        values: ['player', 'admin', 'mod', 'owner'],
+        values: ['player', 'mod', 'admin', 'owner'],
         default: "player"
     },
 
