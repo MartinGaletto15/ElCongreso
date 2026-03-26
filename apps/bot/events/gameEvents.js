@@ -4,7 +4,7 @@ import { TRAINING_MAP, X2_MAP, X3_MAP } from "../maps/maps.js";
 import { sleep } from "../utils/helpers.js";
 import { kits } from "../utils/jerseys.js";
 import { t } from "../utils/translator.js";
-import { UpdatePlayer } from "../fetchs/PlayerFetchs.js";
+import { PlayerService } from "../api/PlayerService.js";
 
 export class GameEventManager {
     constructor(room, notify, teams, state, mvpManager) {
@@ -178,7 +178,7 @@ export class GameEventManager {
 
             if (payload) {
                 // 4. Enviamos usando el Auth seguro
-                await UpdatePlayer(safeAuth, payload).catch(err => {
+                await PlayerService.update(safeAuth, payload).catch(err => {
                     logger.error(`[FETCH ERROR] Falló guardado de ${p.name}: ${err}`);
                 });
 

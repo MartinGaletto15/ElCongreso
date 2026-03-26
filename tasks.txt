@@ -1,3 +1,60 @@
 Baneos:
     1 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
     2 - definir un rol especifico para los moderadores
+
+
+1. Centralización de la API (Services vs Fetchs)
+  Actualmente, cada archivo en fetchs/ repite la lógica de configuración de headers (x-bot-secret, Authorization) y
+  manejo de errores.
+   * Mejora: Crear un cliente base (apiClient.js) usando fetch o axios que maneje la configuración global. Renombrar la
+     carpeta fetchs/ a services/ para alinearse con las convenciones de la API.
+
+  2. Contenedor de Dependencias (Contexto)
+  En haxball.js, las instanciaciones pasan demasiados argumentos manuales (ej: new AFKManager(room, state, notify,
+  teams, gameEvents)).
+   * Mejora: Implementar un objeto Context o un pequeño contenedor de dependencias que agrupe room, state, notify, etc.,
+     y pasarlo como único argumento a los managers.
+
+  3. Refactorización del Sistema de Comandos
+  El CommandRouter y los managers actuales dependen de diccionarios manuales y métodos privados.
+   * Mejora: Usar un patrón de Comandos como Objetos. Cada comando podría ser un archivo o una instancia con metadatos:
+
+   1     {
+   2       name: 'kick',
+   3       permission: 'admin',
+   4       description: 'Expulsa a un jugador',
+   5       execute: (ctx, player, args) => { ... }
+   6     }
+      Esto permitiría generar el comando !help automáticamente y desacoplar la lógica del router.
+
+  4. Desacoplamiento de Eventos en haxball.js
+  El archivo haxball.js es actualmente un "God Object" que configura todo el sistema.
+   * Mejora: Implementar un EventManager que registre los listeners de forma modular. haxball.js solo debería
+     inicializar el core y llamar a un bootstrapper.
+
+  5. Especialización de la Lógica de Juego
+  GameEventManager tiene demasiadas responsabilidades: rotación de equipos, cambio de estadios, selección de kits y
+  cálculo de estadísticas.
+   * Mejora: Dividirlo en managers especializados:
+       * StadiumManager: Control de mapas y quórum.
+       * KitManager: Gestión de uniformes y duelos.
+       * StatsManager: Procesamiento de goles, asistencias y persistencia.
+
+  6. Estructura de Carpetas Propuesta
+
+   1 apps/bot/
+   2 ├── src/
+   3 │   ├── core/           # Inicialización (haxball.js, context.js)
+   4 │   ├── api/            # Cliente base y servicios (antes fetchs)
+   5 │   ├── commands/       # Comandos modulares (admin, player, dev)
+   6 │   ├── handlers/       # RoomEvents y GameEvents (solo orquestación)
+   7 │   ├── managers/       # Lógica pesada (AFK, Teams, Stadium, AntiFlood)
+   8 │   ├── models/         # State.js y DTOs
+   9 │   └── utils/          # Helpers, i18n, notifications
+
+  7. Mejoras Técnicas Menores
+   * I18n: Mover las pocas cadenas de texto hardcodeadas en haxball.js a messages.json.
+   * DTOs: El playersDTO.js es un excelente acierto; se podría extender para manejar también el estado volátil de la
+     sesión de forma más estricta.
+   * Typing: Aunque usas JSDoc, considerar el uso de archivos .d.ts o migrar a TypeScript para evitar errores en la
+     gestión del state (que es muy dinámico).

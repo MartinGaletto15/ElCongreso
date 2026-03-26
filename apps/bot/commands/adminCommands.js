@@ -1,6 +1,6 @@
 import { logger } from "../logs/logger.js";
 import { t } from "../utils/translator.js";
-import { CreateBan, AddWarnByAuth } from "../fetchs/BansFetchs.js";
+import { BansService } from "../api/BansService.js";
 
 export class AdminCommandManager {
     constructor(room, notify, state) {
@@ -71,7 +71,7 @@ export class AdminCommandManager {
             apiTypeBan = "PermaBan";
         }
 
-        const ban = await CreateBan({
+        const ban = await BansService.create({
             auth: targetPlayerState.persistence.auth,
             authAdmin: adminState.persistence.auth,
             reason,
@@ -93,7 +93,7 @@ export class AdminCommandManager {
         const targetPlayerState = this.state.getSession(targetId);
         const adminState = this.state.getSession(player.id);
 
-        const response = await AddWarnByAuth(targetPlayerState.persistence.auth);
+        const response = await BansService.addWarn(targetPlayerState.persistence.auth);
 
         if (response && response.status === 200) {
             const warns = response.data.warns;
@@ -102,7 +102,7 @@ export class AdminCommandManager {
                 // Aplicar baneo por acumulación de advertencias (24h)
                 const banReason = reason !== "Expulsado por un administrador." ? reason : "Acumulación de 3 advertencias.";
 
-                await CreateBan({
+                await BansService.create({
                     auth: targetPlayerState.persistence.auth,
                     authAdmin: adminState.persistence.auth,
                     reason: banReason,

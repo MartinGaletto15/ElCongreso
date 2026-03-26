@@ -15,7 +15,7 @@ import { TerminalHandler } from './commands/TerminalHandler.js';
 import { TRAINING_MAP, X3_MAP } from './maps/maps.js';
 import { MVP } from './logic/MVP.js';
 import { VoteManager } from './logic/votes.js';
-import { GetBanByAuth, CreateBan } from './fetchs/BansFetchs.js';
+import { BansService } from './api/BansService.js';
 
 // Función obligatoria de inicio según la documentación
 export function initRoom() {
@@ -114,10 +114,10 @@ export function initRoom() {
                     return;
                 }
 
-                const HaveBan = await GetBanByAuth(auth);
+                const HaveBan = await BansService.getByAuth(auth);
 
                 if (HaveBan.status === 404) {
-                    await CreateBan({
+                    await BansService.create({
                         auth: auth,
                         authAdmin: authByPlayer || "System",
                         reason: reason,

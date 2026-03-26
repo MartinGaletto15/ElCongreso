@@ -2,7 +2,7 @@ import { t } from "../utils/translator.js";
 import { AdminCommandManager } from "./adminCommands.js";
 import { PlayerCommandManager } from "./playerCommands.js";
 import { DevCommandManager } from "./devCommands.js";
-import { DeleteBan } from "../fetchs/BansFetchs.js";
+import { BansService } from "../api/BansService.js";
 
 export class CommandRouter {
     constructor(room, notify, state, afk, VoteManager, gameEvents) {
@@ -42,7 +42,7 @@ export class CommandRouter {
             if (command === "unban") {
                 const auth = params[0];
                 if (auth) {
-                    DeleteBan(auth).then(success => {
+                    BansService.delete(auth).then(success => {
                         if (success) this.notify.success(t("COMMANDS.ADMIN_UNBAN_SUCCESS"), player.id);
                         else this.notify.alert(t("COMMANDS.ADMIN_UNBAN_ERROR"), player.id);
                     });

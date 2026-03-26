@@ -1,8 +1,8 @@
 import { logger } from "../logs/logger.js";
 import { roomConfig } from "../config/roomConfig.js";
 import { t } from "../utils/translator.js";
-import { CreatePlayer, GetPlayerData, UpdatePlayer } from "../fetchs/PlayerFetchs.js";
-import { GetBanByAuth } from "../fetchs/BansFetchs.js";
+import { PlayerService } from "../api/PlayerService.js";
+import { BansService } from "../api/BansService.js";
 
 export class RoomEvents {
     constructor(room, notify, teams, state) {
@@ -19,7 +19,7 @@ export class RoomEvents {
     async onJoin(player) {
 
         // Verifico si el jugador esta baneado
-        const ban = await GetBanByAuth(player.auth);
+        const ban = await BansService.getByAuth(player.auth);
         if (ban && ban.status === 200 && ban.data) {
             if (ban.data.cleaned) {
                 this.room.clearBan(player.id);
@@ -36,13 +36,13 @@ export class RoomEvents {
             }
         }
 
-        let playerData = await GetPlayerData(player.auth);
+        let playerData = await PlayerService.get(player.auth);
         if (!playerData) {
-            playerData = await CreatePlayer({ username: player.name, auth: player.auth, idTempHaxball: player.id });
+            playerData = await PlayerService.create({ username: player.name, auth: player.auth, idTempHaxball: player.id });
             logger.info(`Jugador ${player.name} registrado por primera vez.`);
         } else {
             // Actualizamos el ID temporal aunque ya exista el jugador
-            await UpdatePlayer(player.auth, { idTempHaxball: player.id });
+            await PlayerService.update(player.auth, { idTempHaxball: player.id });
         }
 
         // 1. Cargamos al State (aquí el DTO hace su magia)
@@ -80,7 +80,7 @@ export class RoomEvents {
         }
         const payload = this.state.prepareUpdatePayload(player);
         if (!payload) return;
-        UpdatePlayer(player.auth, payload);
+        PlayerService.update(player.auth, payload);
         this.state.removeSession(player.id);
         logger.info("sale de onleave")
     }
