@@ -14,6 +14,7 @@ import { MVP } from './logic/MVP.js';
 import { VoteManager } from './logic/votes.js';
 import { EventManager } from './events/index.js';
 import { BansService } from './api/BansService.js';
+import { t } from './utils/translator.js';
 
 /**
  * El Bootstrapper orquestra la carga y configuración de todos los módulos del bot.
@@ -117,7 +118,7 @@ export class Bootstrapper {
         });
 
         // --- Eventos de Chat ---
-        eventManager.on('onPlayerChat', async (player, message) => {
+        eventManager.on('onPlayerChat', (player, message) => {
             const isNotCommand = commands.handle(player, message);
             if (isNotCommand) {
                 if (!antiFlood.checkFlood(player, message)) return false;
@@ -134,7 +135,8 @@ export class Bootstrapper {
     }
 
     _startTasks() {
-        const { context, room, notify } = this;
+        const { context, room } = this;
+        const { notify } = context;
 
         // Iniciar monitores internos
         context.afk.startMonitoring();
@@ -142,7 +144,7 @@ export class Bootstrapper {
 
         // Intervalo de sugerencias
         setInterval(() => {
-            notify.info("✍️ !sugerencia + <mensaje> para pedir una nueva funcionalidad para el bot \n🆘 !help para ver los comandos disponibles");
+            notify.info(t("COMMANDS.SUGGESTION_HELP"));
         }, 300000);
 
         // Intervalo de recordatorio AFK
@@ -151,7 +153,7 @@ export class Bootstrapper {
             allPlayers.forEach(p => {
                 const session = context.state.getSession(p.id);
                 if (session && session.status.isAfk) {
-                    notify.infoSmall("💤 Escribí !afk para volver a jugar.", p.id);
+                    notify.infoSmall(t("MODERATION.AFK_REJOIN_REMINDER"), p.id);
                 }
             });
         }, 60000);

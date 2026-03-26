@@ -24,7 +24,7 @@ export class CommandRouter {
 
         const args = message.slice(1).trim().split(/\s+/);
         const commandName = args.shift().toLowerCase();
-        
+
         // Buscar comando por nombre o alias
         const actualName = this.aliases.get(commandName) || commandName;
         const cmd = this.commands.get(actualName);

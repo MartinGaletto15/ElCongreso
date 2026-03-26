@@ -20,8 +20,12 @@ export class EventManager {
             this.handlers.set(eventName, []);
             
             // Vinculamos el evento nativo de la sala al EventManager
-            this.room[eventName] = async (...args) => {
-                return await this._dispatch(eventName, ...args);
+            this.room[eventName] = (...args) => {
+                // El evento de Chat DEBE ser sincrónico en Haxball para poder retornar 'false' y bloquear el mensaje.
+                if (eventName === 'onPlayerChat') {
+                    return this._dispatchSync(eventName, ...args);
+                }
+                return this._dispatch(eventName, ...args);
             };
         }
         this.handlers.get(eventName).push(handler);
@@ -43,6 +47,28 @@ export class EventManager {
                 }
             } catch (error) {
                 logger.error(`Error en handler de ${eventName}: ${error.message}`);
+                console.error(error);
+            }
+        }
+
+        return shouldContinue;
+    }
+
+    /**
+     * Versión sincrónica de dispatch para eventos críticos (onPlayerChat).
+     */
+    _dispatchSync(eventName, ...args) {
+        let shouldContinue = true;
+        const handlers = this.handlers.get(eventName) || [];
+
+        for (const handler of handlers) {
+            try {
+                const result = handler(...args);
+                if (result === false) {
+                    shouldContinue = false;
+                }
+            } catch (error) {
+                logger.error(`Error en handler sincrónico de ${eventName}: ${error.message}`);
                 console.error(error);
             }
         }

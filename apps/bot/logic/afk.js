@@ -4,12 +4,12 @@ import { t } from "../utils/translator.js";
 
 export class AFKManager {
     constructor(context) {
-        const { room, state, notify, teams, gameEvents } = context;
+        const { room, state, notify, teams, game } = context;
         this.room = room;
         this.state = state;
         this.notify = notify;
         this.teams = teams;
-        this.gameEvents = gameEvents;
+        this.game = game;
         this.monitorInterval = null;
     }
 
@@ -75,7 +75,7 @@ export class AFKManager {
 
     _setPlayerAFK(player, reason = "Manual") {
         const session = this.state.getSession(player.id);
-        this.gameEvents.updateStadium();
+        this.game.updateStadium();
         if (!session) return;
 
         session.status.isAfk = true;
@@ -96,7 +96,7 @@ export class AFKManager {
     _setPlayerBack(player) {
         logger.info(`Regreso AFK: ${player.name}`);
         this.notify.info(t("MODERATION.AFK_RETURN", { name: player.name }));
-        this.gameEvents.updateStadium();
+        this.game.updateStadium();
 
         // Intentar reinsertar si hay lugar
         const playersInGame = this.room.getPlayerList().filter(p => p.team !== 0);

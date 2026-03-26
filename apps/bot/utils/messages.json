@@ -28,7 +28,8 @@
         "ADMIN_SILENCE": "🔇 Se le ha aplicado el Silencio Administrativo por 30 segundos.",
         "SILENCE_EXPIRED": "🔊 Tu silencio ha expirado. Compórtate.",
         "MUTE_ERROR_ACTIVE": "🔇 Estás silenciado. Podrás hablar en {{seconds}}s.",
-        "HIERARCHY_ERROR": "⚠️ No tiene autoridad sobre este ciudadano. Jerarquía insuficiente."
+        "HIERARCHY_ERROR": "⚠️ No tiene autoridad sobre este ciudadano. Jerarquía insuficiente.",
+        "AFK_REJOIN_REMINDER": "💤 Escribí !afk para volver a jugar."
     },
     "MATCH": {
         "VICTORY_SUMMARY": "🏆 ¡Final del partido!\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}",
@@ -52,7 +53,8 @@
         "ADMIN_RESTART": "🔄 Reinicio forzado por admin",
         "KICK_USAGE_ERROR": "Debe especificar un ID. Uso: !kick 1",
         "SUGGESTION_ERROR": "Debes escribir una sugerencia. Ejemplo: !sugerencia + <mensaje>",
-        "SUGGESTION_RECEIVED": "¡Gracias por tu sugerencia! Ha sido enviada."
+        "SUGGESTION_RECEIVED": "¡Gracias por tu sugerencia! Ha sido enviada.",
+        "SUGGESTION_HELP": "✍️ !sugerencia + <mensaje> para pedir una nueva funcionalidad para el bot \n🆘 !help para ver los comandos disponibles"
     },
     "AUDIT": {
         "GAME_FINISHED": "🏁 PARTIDO FINALIZADO\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}\n🔴 ROJO: [{{redList}}]\n🔵 AZUL: [{{blueList}}]\n🏛️ SUPLENTES: [{{subList}}]",

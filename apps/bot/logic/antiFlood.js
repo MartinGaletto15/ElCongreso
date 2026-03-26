@@ -112,6 +112,8 @@ export class AntiFloodManager {
         session.security.spamStrikes = (session.security.spamStrikes || 0) + 1;
 
 
+        const pSec = session.persistence.security;
+
         if (session.security.spamStrikes >= this.WARNING_LIMIT) {
             // Sanción pesada (Mute real)
             session.security.shortMute = false;
