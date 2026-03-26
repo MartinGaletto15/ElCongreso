@@ -7,7 +7,8 @@ import { t } from "../utils/translator.js";
 import { PlayerService } from "../api/PlayerService.js";
 
 export class GameEventManager {
-    constructor(room, notify, teams, state, mvpManager) {
+    constructor(context) {
+        const { room, notify, teams, state, mvpManager } = context;
         this.room = room;
         this.notify = notify;
         this.teams = teams;

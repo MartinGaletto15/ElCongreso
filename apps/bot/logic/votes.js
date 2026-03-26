@@ -2,12 +2,13 @@ import { logger } from "../logs/logger.js";
 import { t } from "../utils/translator.js";
 
 export class VoteManager {
-    constructor(room, notify, state) {
+    constructor(context) {
+        const { room, notify, state, bans } = context;
         this.room = room;
         this.notify = notify;
         this.state = state;
-        this.votes = new Set(); // Usamos Set para evitar duplicados y facilitar el conteo
-        this.banned = new Set();
+        this.bans = bans;
+        this.votes = new Set();
         this.voterNames = [];
         this.playerToKick = null;
         this.timeout = null;
@@ -74,15 +75,26 @@ export class VoteManager {
         }
     }
 
-    _executeKick() {
+    async _executeKick() {
         if (!this.playerToKick) return;
         const namesList = this.voterNames.join(", ");
+        const targetAuth = this.state.getSession(this.playerToKick.id)?.persistence.auth;
 
         logger.info(`KICK: ${this.playerToKick.name} expulsado por votación. Votantes: ${namesList}`);
         this.notify.vote(t("VOTING.KICK_EXECUTED", { name: this.playerToKick.name, voters: namesList }));
-        this.room.kickPlayer(this.playerToKick.id, "Expulsado por votación popular. [15 minutos]", true);
-        this.banned.add(this.playerToKick.id);
-        this._restartBan(this.playerToKick);
+        
+        // Registramos el baneo en la API (1 hora)
+        if (targetAuth) {
+            await this.bans.create({
+                auth: targetAuth,
+                authAdmin: "System",
+                reason: "Expulsado por votación popular.",
+                duration: 1,
+                typeBan: 'StandarBan'
+            });
+        }
+
+        this.room.kickPlayer(this.playerToKick.id, "Expulsado por votación popular. [1 hora]", false);
         this._restartVote();
     }
 
@@ -105,10 +117,5 @@ export class VoteManager {
         this.timeout = null;
     }
 
-    _restartBan(player) {
-        setTimeout(() => {
-            this.banned.delete(player.id);
-            this.room.clearBan(player.id);
-        }, 900000); // 15 minutos
-    }
+
 }

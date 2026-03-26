@@ -1,66 +1,55 @@
 import { t } from "../utils/translator.js";
-import { AdminCommandManager } from "./adminCommands.js";
-import { PlayerCommandManager } from "./playerCommands.js";
-import { DevCommandManager } from "./devCommands.js";
-import { BansService } from "../api/BansService.js";
+import { commands, ROLE_LEVELS } from "./list.js";
 
 export class CommandRouter {
-    constructor(room, notify, state, afk, VoteManager, gameEvents) {
-        // Inicializamos los sub-manejadores como instancias de sus clases
-        this.adminCmds = new AdminCommandManager(room, notify, state);
-        this.playerCmds = new PlayerCommandManager(room, notify, state, afk, VoteManager);
-        this.devCmds = new DevCommandManager(room, notify, state, gameEvents);
+    constructor(context) {
+        this.ctx = context;
+        this.commands = new Map();
+        this.aliases = new Map();
 
-        this.room = room;
-        this.notify = notify;
+        // Registro de comandos y sus alias
+        commands.forEach(cmd => {
+            this.commands.set(cmd.name.toLowerCase(), cmd);
+            if (cmd.aliases) {
+                cmd.aliases.forEach(alias => this.aliases.set(alias.toLowerCase(), cmd.name));
+            }
+        });
     }
 
-    // El punto de entrada único para todos los comandos del chat.
-    // Devuelve false siempre para ocultar el comando del chat nativo.
+    /**
+     * Punto de entrada principal para todos los mensajes de chat.
+     */
     handle(player, message) {
-        if (!message.startsWith("!")) return true; // Si no hay !, es chat normal
+        if (!message.startsWith("!")) return true;
 
-        const args = message.slice(1).split(" ");
-        const command = args[0].toLowerCase();
-        const params = args.slice(1);
+        const args = message.slice(1).trim().split(/\s+/);
+        const commandName = args.shift().toLowerCase();
+        
+        // Buscar comando por nombre o alias
+        const actualName = this.aliases.get(commandName) || commandName;
+        const cmd = this.commands.get(actualName);
 
-        // 1. Intentar Comandos de Infraestructura / Nativos
-        if (player.admin) {
-            if (command === "clearbans") {
-                this.room.clearBans();
-                this.notify.success(t("COMMANDS.ADMIN_CLEARBANS"), player.id);
-                return false;
-            }
-            if (command === "clearban") {
-                const id = parseInt(params[0]);
-                if (!isNaN(id)) {
-                    this.room.clearBan(id);
-                    this.notify.success(t("COMMANDS.ADMIN_CLEARBAN", { id }), player.id);
-                }
-                return false;
-            }
-            if (command === "unban") {
-                const auth = params[0];
-                if (auth) {
-                    BansService.delete(auth).then(success => {
-                        if (success) this.notify.success(t("COMMANDS.ADMIN_UNBAN_SUCCESS"), player.id);
-                        else this.notify.alert(t("COMMANDS.ADMIN_UNBAN_ERROR"), player.id);
-                    });
-                }
-                return false;
-            }
-
-            // 2. Intentar Admin Managers
-            if (!this.adminCmds.execute(player, command, params)) return false;
-            if (!this.devCmds.execute(player, command, params)) return false;
+        if (!cmd) {
+            this.ctx.notify.alert(t("COMMANDS.NOT_FOUND"), player.id, true);
+            return false;
         }
 
+        // Validación de permisos automática
+        const session = this.ctx.state.getSession(player.id);
+        const playerRole = session?.persistence?.role || 'player';
+        const playerLevel = ROLE_LEVELS[playerRole];
 
-        // 3. Intentar Jugador
-        if (!this.playerCmds.execute(player, command, params)) return false;
+        if (playerLevel < cmd.permission) {
+            this.ctx.notify.alert(t("MODERATION.HIERARCHY_ERROR"), player.id);
+            return false;
+        }
 
-        // 4. Si nadie lo tomó, error
-        this.notify.alert(t("COMMANDS.NOT_FOUND"), player.id, true);
-        return false;
+        try {
+            cmd.execute(this.ctx, player, args);
+        } catch (error) {
+            console.error(`Error ejecutando comando !${commandName}:`, error);
+        }
+
+        return false; // Bloquea chat nativo
     }
 }

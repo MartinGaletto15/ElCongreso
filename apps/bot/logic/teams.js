@@ -3,7 +3,8 @@ import { roomConfig } from "../config/roomConfig.js";
 import { t } from "../utils/translator.js";
 
 export class TeamManager {
-    constructor(room, state, notify) {
+    constructor(context) {
+        const { room, state, notify } = context;
         this.room = room;
         this.state = state;
         this.notify = notify;

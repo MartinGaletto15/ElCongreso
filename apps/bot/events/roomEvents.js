@@ -5,7 +5,8 @@ import { PlayerService } from "../api/PlayerService.js";
 import { BansService } from "../api/BansService.js";
 
 export class RoomEvents {
-    constructor(room, notify, teams, state) {
+    constructor(context) {
+        const { room, notify, teams, state } = context;
         this.room = room;
         this.notify = notify;
         this.teams = teams;

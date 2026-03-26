@@ -6,7 +6,7 @@ export const roomConfig = {
     noPlayer: true,
 
 
-    token: "thr1.AAAAAGnB7GkDs-qpcINPQw.eAgrbciMDf0",
+    token: "thr1.AAAAAGnFpBo9iuoznvOz1w.LzyMuORoUNE",
     playerLimitForTeam: 3,
     goals: 3,
     timeLimit: 3,

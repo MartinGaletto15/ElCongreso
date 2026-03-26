@@ -2,7 +2,8 @@ import { logger } from "../logs/logger.js";
 import { t } from "../utils/translator.js";
 
 export class MVP {
-    constructor(room, notify, state) {
+    constructor(context) {
+        const { room, notify, state } = context;
         this.room = room;
         this.notify = notify;
         this.state = state;

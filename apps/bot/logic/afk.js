@@ -3,7 +3,8 @@ import { roomConfig } from "../config/roomConfig.js";
 import { t } from "../utils/translator.js";
 
 export class AFKManager {
-    constructor(room, state, notify, teams, gameEvents) {
+    constructor(context) {
+        const { room, state, notify, teams, gameEvents } = context;
         this.room = room;
         this.state = state;
         this.notify = notify;

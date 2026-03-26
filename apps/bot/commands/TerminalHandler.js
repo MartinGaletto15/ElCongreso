@@ -2,7 +2,8 @@ import { logger } from "../logs/logger.js";
 import State from "../state.js";
 
 export class TerminalHandler {
-    constructor(room, notify) {
+    constructor(context) {
+        const { room, notify } = context;
         this.room = room;
         this.notify = notify;
     }
