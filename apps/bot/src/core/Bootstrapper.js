@@ -1,20 +1,20 @@
-import { logger } from './logs/logger.js';
-import { roomConfig } from './config/roomConfig.js';
-import State from './state.js';
-import { notifications } from './utils/notifications.js';
-import { TeamManager } from './logic/teams.js';
-import { RoomEvents } from './events/roomEvents.js';
-import { GameEventManager } from './events/gameEvents.js';
-import { AFKManager } from './logic/afk.js';
-import { AntiFloodManager } from './logic/antiFlood.js';
-import { CommandRouter } from './commands/CommandRouter.js';
-import { TerminalHandler } from './commands/TerminalHandler.js';
-import { TRAINING_MAP } from './maps/maps.js';
-import { MVP } from './logic/MVP.js';
-import { VoteManager } from './logic/votes.js';
-import { EventManager } from './events/index.js';
-import { BansService } from './api/BansService.js';
-import { t } from './utils/translator.js';
+import { logger } from '../utils/logger.js';
+import { roomConfig } from './roomConfig.js';
+import State from '../models/state.js';
+import { notifications } from '../utils/notifications.js';
+import { TeamManager } from '../managers/teams.js';
+import { RoomEvents } from '../handlers/roomEvents.js';
+import { GameEventManager } from '../handlers/gameEvents.js';
+import { AFKManager } from '../managers/afk.js';
+import { AntiFloodManager } from '../managers/antiFlood.js';
+import { CommandRouter } from '../commands/CommandRouter.js';
+import { TerminalHandler } from '../commands/TerminalHandler.js';
+import { TRAINING_MAP } from '../maps/maps.js';
+import { MVP } from '../managers/MVP.js';
+import { VoteManager } from '../managers/votes.js';
+import { EventManager } from '../handlers/index.js';
+import { BansService } from '../api/BansService.js';
+import { t } from '../utils/translator.js';
 
 /**
  * El Bootstrapper orquestra la carga y configuración de todos los módulos del bot.
@@ -110,7 +110,10 @@ export class Bootstrapper {
             game.updateStadium();
         });
 
-        eventManager.on('onPlayerTeamChange', (player) => roomEvents.onTeamChange(player));
+        eventManager.on('onPlayerTeamChange', (player) => {
+            roomEvents.onTeamChange(player);
+            game.onPlayerTeamChange(player);
+        });
         eventManager.on('onPlayerActivity', (player) => afk.handleActivity(player));
 
         eventManager.on('onPlayerKicked', async (player, reason, ban, byPlayer) => {

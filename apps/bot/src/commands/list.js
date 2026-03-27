@@ -1,6 +1,7 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "../utils/logger.js";
 import { t } from "../utils/translator.js";
 import { BansService } from "../api/BansService.js";
+import { SuggestionService } from "../api/SuggestionService.js";
 
 /**
  * RANGOS DE PERMISOS:
@@ -88,11 +89,19 @@ export const commands = [
     {
         name: "sugerencia",
         permission: 0,
-        execute: (ctx, player, args) => {
+        execute: async (ctx, player, args) => {
             const msg = args.join(" ").trim();
             if (!msg) return ctx.notify.alert(t("COMMANDS.SUGGESTION_ERROR"), player.id, true);
+
+            const session = ctx.state.getSession(player.id);
+            const auth = session?.meta?.auth;
+
+            if (auth) {
+                await SuggestionService.create({ auth, suggestion: msg });
+                ctx.notify.success(t("COMMANDS.SUGGESTION_RECEIVED"), player.id);
+            }
+
             logger.sugerencia(player, msg);
-            ctx.notify.success(t("COMMANDS.SUGGESTION_RECEIVED"), player.id);
         }
     },
     {

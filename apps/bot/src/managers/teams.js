@@ -1,5 +1,5 @@
-import { logger } from "../logs/logger.js";
-import { roomConfig } from "../config/roomConfig.js";
+import { logger } from "../utils/logger.js";
+import { roomConfig } from "../core/roomConfig.js";
 import { t } from "../utils/translator.js";
 
 export class TeamManager {
@@ -55,7 +55,7 @@ export class TeamManager {
         }
     }
 
-    handleWinnersStay(scores) {
+    handleWinnersStay(scores, matchDuration) {
         const winningTeam = scores.red > scores.blue ? 1 : 2;
         const losingTeam = winningTeam === 1 ? 2 : 1;
         const currentLosers = this._getPlayersByTeam(losingTeam);
@@ -63,10 +63,32 @@ export class TeamManager {
 
         logger.info(`"Gana Queda": Perdedores a spec: ${currentLosers.map(p => p.name).join(", ")}`);
 
-        currentLosers.forEach(p => this.room.setPlayerTeam(p.id, 0));
+        // Identificar perdedores con < 33% de tiempo de juego
+        const losersToPrioritize = [];
+        const normalLosers = [];
 
-        // Unimos reservas y perdedores (estos últimos al final de la cola)
-        const priorityQueue = [...waitingReserves, ...currentLosers.reverse()];
+        currentLosers.forEach(p => {
+            const session = this.state.getSession(p.id);
+            if (session && matchDuration > 0) {
+                const playTimeSeconds = session.match.playTime / 1000;
+                const percentage = (playTimeSeconds / matchDuration);
+                
+                if (percentage < 0.33) {
+                    logger.info(`[Rotation] Priorizando a ${p.name} por jugar solo ${(percentage * 100).toFixed(1)}% del partido.`);
+                    losersToPrioritize.push(p);
+                } else {
+                    normalLosers.push(p);
+                }
+            } else {
+                normalLosers.push(p);
+            }
+            
+            // Todos van a spec momentáneamente para limpiar el campo
+            this.room.setPlayerTeam(p.id, 0);
+        });
+
+        // Unimos en orden: Prioritarios > Reservas > Losers normales (en reverso para mantener orden de llegada original si aplica)
+        const priorityQueue = [...losersToPrioritize, ...waitingReserves, ...normalLosers.reverse()];
 
         for (let i = 0; i < roomConfig.playerLimitForTeam; i++) {
             if (priorityQueue[i]) {

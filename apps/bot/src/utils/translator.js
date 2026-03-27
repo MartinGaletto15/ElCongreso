@@ -1,5 +1,5 @@
 // src/utils/translator.js
-import { logger } from '../logs/logger.js';
+import { logger } from './logger.js';
 import messages from './messages.json' with { type: 'json' };
 
 export const t = (path, params = {}) => {

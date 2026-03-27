@@ -1,4 +1,4 @@
-import { toPlayerDTO } from './utils/playersDTO.js';
+import { toPlayerDTO } from './playersDTO.js';
 
 class StateManager {
     constructor() {
@@ -44,6 +44,7 @@ class StateManager {
                 assists: 0,
                 ownGoals: 0,
                 touches: 0,
+                playTime: 0, // Tiempo total jugado en milisegundos
                 wins: 0,
                 mvpPoints: 0,
                 mvps: 0
@@ -103,7 +104,7 @@ class StateManager {
     resetMatchStats(playerId) {
         const session = this.sessions.get(playerId);
         if (session) {
-            session.match = { goals: 0, assists: 0, ownGoals: 0, touches: 0, mvps: 0, mvpPoints: 0 };
+            session.match = { goals: 0, assists: 0, ownGoals: 0, touches: 0, playTime: 0, mvps: 0, mvpPoints: 0 };
             session.status.isWinning = undefined;
         }
     }

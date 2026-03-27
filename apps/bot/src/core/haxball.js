@@ -1,6 +1,6 @@
 import HaxballJS from 'haxball.js';
-import { roomConfig } from './config/roomConfig.js';
-import { logger } from './logs/logger.js';
+import { roomConfig } from './roomConfig.js';
+import { logger } from '../utils/logger.js';
 import { Bootstrapper } from './Bootstrapper.js';
 
 /**

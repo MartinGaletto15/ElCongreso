@@ -1,4 +1,4 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "../utils/logger.js";
 
 /**
  * Gestiona la suscripción de múltiples manejadores a los eventos nativos de la sala de Haxball.

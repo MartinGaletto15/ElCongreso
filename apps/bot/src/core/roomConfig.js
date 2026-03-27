@@ -1,8 +1,8 @@
 export const roomConfig = {
-    roomName: "x3 Gana sigue politico prueba host",
+    roomName: "x3 Gana sigue politico hasta las 23:30",
     playerName: "Bot-Presidente",
     maxPlayers: 15,
-    public: false,
+    public: true,
     noPlayer: true,
 
 

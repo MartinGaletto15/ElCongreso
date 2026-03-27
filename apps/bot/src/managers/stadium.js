@@ -1,4 +1,4 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "../utils/logger.js";
 import { TRAINING_MAP, X2_MAP, X3_MAP } from "../maps/maps.js";
 import { sleep } from "../utils/helpers.js";
 

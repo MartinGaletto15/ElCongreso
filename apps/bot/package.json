@@ -3,7 +3,7 @@
     "version": "1.0.0",
     "type": "module",
     "scripts": {
-        "start": "node --env-file=../../.env haxball.js"
+        "start": "node --env-file=../../.env src/core/haxball.js"
     },
     "dependencies": {
         "dotenv": "^17.2.4",

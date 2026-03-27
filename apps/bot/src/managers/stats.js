@@ -1,4 +1,4 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "../utils/logger.js";
 import { PlayerService } from "../api/PlayerService.js";
 import { t } from "../utils/translator.js";
 
@@ -30,6 +30,9 @@ export class StatsManager {
                 player: p,
                 entryTime: Date.now()
             });
+            // También nos aseguramos de que el playTime empiece en 0 si es un partido nuevo
+            const session = this.state.getSession(p.id);
+            if (session) session.match.playTime = 0;
         });
     }
 
@@ -124,8 +127,16 @@ export class StatsManager {
         } else {
             const record = this.playersInGame.get(player.id);
             if (record) {
-                const duration = ((now - record.entryTime) / 1000).toFixed(1);
-                logger.info(`⏱️ ${player.name} jugó ${duration}s.`);
+                const durationMs = now - record.entryTime;
+                const durationSec = (durationMs / 1000).toFixed(1);
+                
+                // Acumulamos el tiempo en la sesión del partido
+                const session = this.state.getSession(player.id);
+                if (session) {
+                    session.match.playTime = (session.match.playTime || 0) + durationMs;
+                }
+
+                logger.info(`⏱️ ${player.name} jugó ${durationSec}s en este turno.`);
                 this.playersInGame.delete(player.id);
             }
         }

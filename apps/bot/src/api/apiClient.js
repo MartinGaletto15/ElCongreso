@@ -1,4 +1,4 @@
-import { logger } from '../logs/logger.js';
+import { logger } from '../utils/logger.js';
 
 const API_URL = process.env.URL;
 const BOT_SECRET = process.env.BOT_SECRET;

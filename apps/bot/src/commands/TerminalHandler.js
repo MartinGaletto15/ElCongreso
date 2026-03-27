@@ -1,5 +1,5 @@
-import { logger } from "../logs/logger.js";
-import State from "../state.js";
+import { logger } from "../utils/logger.js";
+import State from "../models/state.js";
 
 export class TerminalHandler {
     constructor(context) {

@@ -1,15 +1,10 @@
-Baneos:
-    1 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
-    2 - definir un rol especifico para los moderadores
-
-  6. Estructura de Carpetas Propuesta
-
-   1 apps/bot/
-   2 ├── src/
-   3 │   ├── core/           # Inicialización (haxball.js, context.js)
-   4 │   ├── api/            # Cliente base y servicios (antes fetchs)
-   5 │   ├── commands/       # Comandos modulares (admin, player, dev)
-   6 │   ├── handlers/       # RoomEvents y GameEvents (solo orquestación)
-   7 │   ├── managers/       # Lógica pesada (AFK, Teams, Stadium, AntiFlood)
-   8 │   ├── models/         # State.js y DTOs
-   9 │   └── utils/          # Helpers, i18n, notifications
+[Bot]: Urgentes
+    1 - si juega menos de el 33% del tiempo debe seguir jugando
+    2 - Implementar webhook para enviar las repeticiones a un canal de discord
+    3 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token]
+    4 - Mejorar el manejo de logs
+    5 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
+[Bot]: Normales
+    1 - Iniciar el VPS
+    2 - Gestion de procesos (pm2)
+    3 - definir un rol especifico para los moderadores

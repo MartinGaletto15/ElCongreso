@@ -1,11 +1,11 @@
-import { logger } from "../logs/logger.js";
-import { roomConfig } from "../config/roomConfig.js";
+import { logger } from "../utils/logger.js";
+import { roomConfig } from "../core/roomConfig.js";
 import { sleep } from "../utils/helpers.js";
 import { t } from "../utils/translator.js";
 
-import { StadiumManager } from "../logic/stadium.js";
-import { KitManager } from "../logic/kits.js";
-import { StatsManager } from "../logic/stats.js";
+import { StadiumManager } from "../managers/stadium.js";
+import { KitManager } from "../managers/kits.js";
+import { StatsManager } from "../managers/stats.js";
 
 export class GameEventManager {
     constructor(context) {
@@ -34,8 +34,9 @@ export class GameEventManager {
         await sleep(2000);
 
         // 2. Gestionar Cambio de Estadio y Rotación
+        const matchDuration = scores.time;
         await this.stadium.updateStadium();
-        await this._handleRotation(scores);
+        await this._handleRotation(scores, matchDuration);
 
         this.notify.success(t("MATCH.VICTORY_SUMMARY", {
             scoreRed: scores.red,
@@ -96,14 +97,14 @@ export class GameEventManager {
         });
     }
 
-    async _handleRotation(scores) {
+    async _handleRotation(scores, matchDuration) {
         const activePlayers = this.room.getPlayerList().filter(p => {
             const session = this.state.getSession(p.id);
             return session && !session.status.isAfk;
         });
 
         if (activePlayers.length > roomConfig.playerLimitForTeam * 2) {
-            this.teams.handleWinnersStay(scores);
+            this.teams.handleWinnersStay(scores, matchDuration);
             this.notify.info(t("MATCH.RESERVES_ENTER"));
         } else {
             await this._shuffleTeams(activePlayers);

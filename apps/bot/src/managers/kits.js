@@ -1,4 +1,4 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "../utils/logger.js";
 import { kits } from "../utils/jerseys.js";
 import { t } from "../utils/translator.js";
 

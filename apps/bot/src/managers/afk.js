@@ -1,5 +1,5 @@
-import { logger } from "../logs/logger.js";
-import { roomConfig } from "../config/roomConfig.js";
+import { logger } from "../utils/logger.js";
+import { roomConfig } from "../core/roomConfig.js";
 import { t } from "../utils/translator.js";
 
 export class AFKManager {

@@ -1,4 +1,4 @@
-import { logger } from "../logs/logger.js";
+import { logger } from "./logger.js";
 
 export const notifications = (room) => {
     const send = (msg, targetId, color, style = "bold", sound = 1) => {
