@@ -46,7 +46,7 @@ export class VoteManager {
             this.timeout = this._startTimeout();
             logger.info(`JUICIO POLÍTICO: Iniciado por ${player.name} contra ${target.name}`);
             this.notify.vote(t("VOTING.VOTE_STARTED", { player: player.name, target: target.name }));
-            this.notify.info(t("VOTING.VOTE_INFO"));
+            this.notify.vote(t("VOTING.VOTE_INFO"));
         }
 
         // 3. Registrar el voto si no votó antes
@@ -82,7 +82,7 @@ export class VoteManager {
 
         logger.info(`KICK: ${this.playerToKick.name} expulsado por votación. Votantes: ${namesList}`);
         this.notify.vote(t("VOTING.KICK_EXECUTED", { name: this.playerToKick.name, voters: namesList }));
-        
+
         // Registramos el baneo en la API (1 hora)
         if (targetAuth) {
             await this.bans.create({

@@ -1,12 +1,12 @@
 export const roomConfig = {
-    roomName: "x3 Gana sigue politico hasta las 23:30",
+    roomName: "🏛️ El Congreso | 3v3 Gana sigue | !help !me 🏛️",
     playerName: "Bot-Presidente",
     maxPlayers: 15,
     public: true,
     noPlayer: true,
 
 
-    token: "thr1.AAAAAGnFpBo9iuoznvOz1w.LzyMuORoUNE",
+    token: "thr1.AAAAAGnW6EbixvUJn7ZeLw.Sead4-WL2Co",
     playerLimitForTeam: 3,
     goals: 3,
     timeLimit: 3,

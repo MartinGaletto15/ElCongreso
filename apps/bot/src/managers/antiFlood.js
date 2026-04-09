@@ -25,7 +25,7 @@ export class AntiFloodManager {
             this.room.getPlayerList().forEach(player => {
                 const session = this.state.getSession(player.id);
                 // Usamos Optional Chaining para evitar crashes si el jugador sale justo ahora
-                const pSec = session?.persistence?.security;
+                const pSec = session?.persistence;
 
                 if (pSec?.isMuted && pSec.mutedUntil > 0 && now >= pSec.mutedUntil) {
                     this._unmutePlayer(player, session);
@@ -93,8 +93,8 @@ export class AntiFloodManager {
         const wasShort = session.security.shortMute;
 
         // Limpiamos la persistencia (lo que se enviará a la DB)
-        session.persistence.security.isMuted = false;
-        session.persistence.security.mutedUntil = 0;
+        session.persistence.isMuted = false;
+        session.persistence.mutedUntil = 0;
 
         // Limpiamos el estado volátil
         session.security.shortMute = false;
@@ -112,7 +112,7 @@ export class AntiFloodManager {
         session.security.spamStrikes = (session.security.spamStrikes || 0) + 1;
 
 
-        const pSec = session.persistence.security;
+        const pSec = session.persistence;
 
         if (session.security.spamStrikes >= this.WARNING_LIMIT) {
             // Sanción pesada (Mute real)

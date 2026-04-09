@@ -1,12 +1,7 @@
 {
     "SESSION": {
-        "WELCOME_PRESIDENT": "¡Señor Presidente, el Congreso está en orden! 🏛️",
-        "WELCOME_MEMBER": "🏛️ ¡Bienvenido {{name}}! El Congreso lo estaba esperando.",
-        "USER_RESIGNATION": "📤 Renuncia aceptada: Adiós {{name}}, nos vemos en la siguiente sesión.",
-        "QUORUM_REACHED": "⚖️ ¡Quórum alcanzado! Iniciando sesión oficial...",
-        "QUORUM_LOST": "🏛️ Sesión suspendida por falta de quórum.",
-        "STADIUM_ADAPTED": "🏟️ Recinto adaptado al quórum actual: {{stadium}}",
-        "ADMIN_AUTO_ASSIGNED": "📢 {{name}} ha sido nombrado administrador por ausencia."
+        "WELCOME_MEMBER": "🏛️ ¡Bienvenido {{name}}!\n📋 Usa !help para ver los comandos disponibles.",
+        "USER_RESIGNATION": "📤 Renuncia aceptada: Adiós {{name}}, nos vemos en la siguiente sesión."
     },
     "VOTING": {
         "ACTIVE_VOTE_EXISTS": "Ya hay una votación activa contra {{name}}.",
@@ -19,13 +14,11 @@
         "SESSION_CLOSED": "🗳️ SESIÓN CERRADA: No se alcanzó el quórum para expulsar a {{name}}. Esta democracia no sirve"
     },
     "MODERATION": {
-        "AFK_WARNING": "⚠️ Se detecta inactividad. ¡Evite el desafuero! (AFK)",
-        "AFK_DISMISSED": "💤 {{name}} fue movido a espectadores por inactividad prolongada. (AFK)",
-        "AFK_PETITION": "💤 Cuarto intermedio concedido (AFK): {{name}}.",
-        "AFK_RETURN": "💤 Vuelve de su cuarto intermedio (AFK): {{name}}.",
+        "AFK_WARNING": "⚠️ Se detecta inactividad. (AFK en 5 segundos)",
+        "AFK_PETITION": "💤 Cuarto intermedio concedido (AFK) {{name}}.",
+        "AFK_RETURN": "💤 Vuelve de su cuarto intermedio (AFK) {{name}}.",
         "SPAM_WARNING": "⚡ ANTI-SPAM: {{name}}, evite el spam. Advertencia {{count}}/3.",
         "SPAM_SILENCE": "🔇 Has alcanzado {{count}} advertencias. Silenciado por {{seconds}}s.",
-        "ADMIN_SILENCE": "🔇 Se le ha aplicado el Silencio Administrativo por 30 segundos.",
         "SILENCE_EXPIRED": "🔊 Tu silencio ha expirado. Compórtate.",
         "MUTE_ERROR_ACTIVE": "🔇 Estás silenciado. Podrás hablar en {{seconds}}s.",
         "HIERARCHY_ERROR": "⚠️ No tiene autoridad sobre este ciudadano. Jerarquía insuficiente.",
@@ -34,55 +27,29 @@
     "MATCH": {
         "VICTORY_SUMMARY": "🏆 ¡Final del partido!\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}",
         "TEAM_REBALANCE": "⚖️ DNU de Reasignación: {{name}} pasa al Bloque {{team}}",
-        "TEAM_SHUFFLE": "⚖️ ¡Se han mezclado los equipos!",
+        "TEAM_SHUFFLE": "⚖️ ¡No hay suplentes! Se han mezclado los equipos 🔄",
         "EMPTY_BENCH": "⚠️ El Bloque {{team}} queda con una banca vacía.",
-        "REPLACEMENT_JURA": "📜 Jura y asume la banca (Reemplazo): {{name}}.",
+        "REPLACEMENT_JURA": "📜 Jura y asume la banca (Reemplazo) {{name}}.",
         "KITS_SELECTED": "🏛️ Duelo seleccionado: {{home}} vs {{away}}",
         "RESERVES_ENTER": "⚖️ ¡Entran los suplentes!",
         "GOAL_SCORED": "⚽ GOOOL de {{player}}! con asistencia de 🤝 {{assist}}",
         "GOAL_NO_ASSIST": "⚽ GOOOL de {{player}}!",
-        "OWN_GOAL": "⚽ Para que te traje, {{player}} 😭!",
-        "MVP_ANNOUNCEMENT": "🏆 ¡MVP del Partido: {{player}}! 🏆\n⚽ Goles: {{goals}} | 🤝 Asistencias: {{assists}} | 👟 Touches: {{touches}}"
+        "OWN_GOAL": "⚽ Para que te traje 😭 Gol en contra de {{player}}",
+        "MVP_ANNOUNCEMENT": "🏆 ¡MVP del Partido: {{player}}! 🏆"
     },
     "COMMANDS": {
-        "HELP_GENERAL": "Comandos:\n !help, !bb, !ds, !afk, !votekick + <id>",
-        "HELP_ADMIN": "Comandos de Admin:\n !rr - Reinicia, !adminkick + <id> + <reason>\n !adminban + <id> + <typeBan> + <reason>\n !adminwarn + <id> + <reason>",
-        "HELP_DEV": "Comandos de Dev:\n !testmsg, !ids, !msg, !mvp, !infoafk <id>",
         "NOT_FOUND": "🚫 Ese comando no existe.",
-        "DISCORD_LINK": "📢 Canal oficial del Congreso: {{url}}",
+        "DISCORD_LINK": "📢 Canal oficial del Congreso:\n{{url}}",
         "ADMIN_RESTART": "🔄 Reinicio forzado por admin",
         "KICK_USAGE_ERROR": "Debe especificar un ID. Uso: !kick 1",
         "SUGGESTION_ERROR": "Debes escribir una sugerencia. Ejemplo: !sugerencia + <mensaje>",
-        "SUGGESTION_RECEIVED": "¡Gracias por tu sugerencia! Ha sido enviada.",
-        "SUGGESTION_HELP": "✍️ !sugerencia + <mensaje> para pedir una nueva funcionalidad para el bot \n🆘 !help para ver los comandos disponibles"
+        "SUGGESTION_RECEIVED": "¡Gracias por tu sugerencia! Ha sido enviada."
     },
     "AUDIT": {
         "GAME_FINISHED": "🏁 PARTIDO FINALIZADO\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}\n🔴 ROJO: [{{redList}}]\n🔵 AZUL: [{{blueList}}]\n🏛️ SUPLENTES: [{{subList}}]",
-        "GAME_STOPPED": "Juego detenido. Esperando rebalanceo.",
-        "LOG_SHUFFLE": "Menos jugadores que el límite. Mezclando.",
-        "LOG_RANDOM_DUEL": "Duelo aleatorio: {{redKit}} vs {{blueKit}}"
+        "REPLAY_SENT_DISCORD": "🏛️ **Partido del {{date}}**\n\n🔴 **Bloque Rojo**: {{redPlayers}}\n🔵 **Bloque Azul**: {{bluePlayers}}\n\n⚽ **Resultado**: 🔴{{scoreRed}} - 🔵{{scoreBlue}}"
     },
     "DEV": {
-        "PLAYER_LIST_PREFIX": "Player-ID: ",
-        "ARRIVAL_MSG_STATUS": "Mensajes de llegada: {{status}}",
-        "ERROR_SPECIFY_ID": "Debe especificar un ID. Uso: !info 1",
-        "ERROR_PLAYER_NOT_FOUND": "No se encontró ningún ciudadano con ese ID.",
-        "TEST_INFO": "Mensaje Informativo (Cyan)",
-        "TEST_SUCCESS": "Mensaje de Éxito (Verde)",
-        "TEST_WARN": "Mensaje de Advertencia (Amarillo)",
-        "TEST_ERROR": "Mensaje de Error (Rojo)",
-        "TEST_SPECIAL": "Mensaje Especial (Dorado)",
-        "TEST_USER": "Mensaje de Usuario (Blanco)",
-        "TEST_STATUS": "Mensaje de Estado (Violeta)",
-        "TEST_BROADCAST": "Mensaje de Emisión (Azul)",
-        "TEST_DEBUG": "Mensaje de Depuración (Gris)",
-        "TEST_TRACE": "Mensaje de Rastreo (Rosa)",
-        "WARN_NO_PLAYERS": "No hay ciudadanos en las bancas (equipos) para monitorear.",
-        "AFK_MONITOR_ENDED": "Vigilancia AFK finalizada. Sesión cerrada.",
-        "AFK_MONITORED_LEFT": "El ciudadano vigilado abandonó el recinto. Vigilancia terminada.",
-        "AFK_TRACE": "AFK: {{name}} | AFKCounter: {{counter}}.",
-        "AFK_MONITOR_STARTED": "Vigilancia iniciada sobre {{name}}. Tipeá !infoafk {{id}} para parar.",
-        "MVP_ANALYSIS_HEADER": "📊 ANÁLISIS DE PUNTOS DE MVP:",
-        "MVP_ANALYSIS_ROW": "#{{rank}} {{name}} (ID:{{id}}) | Pts: {{score}} | G: {{goals}} A: {{assists}} T: {{touches}}"
+        "ERROR_PLAYER_NOT_FOUND": "No se encontró ningún ciudadano con ese ID."
     }
 }

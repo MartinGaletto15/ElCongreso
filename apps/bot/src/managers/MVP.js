@@ -42,13 +42,8 @@ export class MVP {
 
         // 4. Anunciar el resultado
         if (bestPlayer && maxPoints) {
-            const session = this.state.getSession(bestPlayer.id);
             this.notify.success(t("MATCH.MVP_ANNOUNCEMENT", {
-                player: bestPlayer.name,
-                score: maxPoints.toFixed(1),
-                goals: session.match.goals,
-                assists: session.match.assists,
-                touches: session.match.touches
+                player: bestPlayer.name
             }));
             logger.info(`🏆 MVP del partido: ${bestPlayer.name} con ${maxPoints} puntos.`);
         } else {

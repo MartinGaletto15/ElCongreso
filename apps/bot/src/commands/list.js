@@ -57,7 +57,7 @@ export const commands = [
                 .map(cmd => `!${cmd.name}`)
                 .join(", ");
 
-            ctx.notify.info(`📋 COMANDOS DISPONIBLES (${playerRole.toUpperCase()}):\n${availableCmds}`, player.id);
+            ctx.notify.infoSmall(`📋 COMANDOS DISPONIBLES (${playerRole.toUpperCase()}):\n${availableCmds}`, player.id);
         }
     },
     {
@@ -75,15 +75,32 @@ export const commands = [
         name: "ds",
         description: "Enlace al Discord oficial.",
         permission: 0,
-        execute: (ctx, player) => ctx.notify.info(t("COMMANDS.DISCORD_LINK", { url: "Aca va el discord" }), player.id)
+        execute: (ctx, player) => ctx.notify.info(t("COMMANDS.DISCORD_LINK", { url: "https://discord.gg/vDAhFCJrhY" }), player.id)
     },
     {
         name: "ids",
         description: "Lista de ciudadanos y sus IDs.",
         permission: 0,
         execute: (ctx, player) => {
-            const list = ctx.room.getPlayerList().map(p => `${p.name} (${p.id})`).join(", ");
-            ctx.notify.info(`👥 CIUDADANOS: ${list}`, player.id);
+            const list = ctx.room.getPlayerList().map(p => `${p.name}: ${p.id}`).join(" | ");
+            ctx.notify.infoSmall(`👥 CIUDADANOS: ${list}`, player.id);
+        }
+    },
+    {
+        name: "me",
+        description: "Muestra tus estadísticas relevantes.",
+        permission: 0,
+        execute: (ctx, player) => {
+            const session = ctx.state.getSession(player.id);
+            if (!session || !session.persistence) return;
+
+            const db = session.persistence;
+            const totalMatches = (db.wins || 0) + (db.losses || 0);
+            const winRate = totalMatches > 0 ? (((db.wins || 0) / totalMatches) * 100).toFixed(1) : 0;
+
+            const msg = `📊 ESTADÍSTICAS DE ${player.name}:\n⚽ Goles: ${db.goals || 0} | 👟 Asistencias: ${db.assists || 0} | 🥅 En contra: ${db.ownGoals || 0}\n🌟 MVPs: ${db.mvps || 0} | ⚠️ Warns: ${db.warns || 0}\n🏆 Victorias: ${db.wins || 0} | ❌ Derrotas: ${db.losses || 0} | 📈 WinRate: ${winRate}%`;
+
+            ctx.notify.info(msg, player.id);
         }
     },
     {

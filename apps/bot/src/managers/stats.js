@@ -7,15 +7,15 @@ export class StatsManager {
         this.room = context.room;
         this.state = context.state;
         this.notify = context.notify;
-        
+
         // Estado local del partido
         this.lastKicker = null;
         this.lastAssister = null;
         this.lastKickerTime = 0;
         this.assistTime = 0;
         this.playersInGame = new Map();
-        
-        this.ASSIST_EXPIRATION = 7000;
+
+        this.ASSIST_EXPIRATION = 10000;
     }
 
     /**
@@ -24,15 +24,18 @@ export class StatsManager {
     startMatchTracking() {
         this.playersInGame.clear();
         this._resetBallStats();
-        
+
+        // Limpiamos el playTime de TODOS los jugadores de la sala (incluso los que están en banco)
+        this.room.getPlayerList().forEach(p => {
+            const session = this.state.getSession(p.id);
+            if (session && session.match) session.match.playTime = 0;
+        });
+
         this.room.getPlayerList().filter(p => p.team !== 0).forEach(p => {
             this.playersInGame.set(p.id, {
                 player: p,
                 entryTime: Date.now()
             });
-            // También nos aseguramos de que el playTime empiece en 0 si es un partido nuevo
-            const session = this.state.getSession(p.id);
-            if (session) session.match.playTime = 0;
         });
     }
 
@@ -42,6 +45,17 @@ export class StatsManager {
     async saveAllStats() {
         logger.info("🛑 [Stats] Persistiendo estadísticas en la base de datos...");
         const players = this.room.getPlayerList().filter(p => p.team !== 0);
+
+        // Volcamos el cronómetro de los jugadores actuales a su sesión para que playTime sea preciso
+        for (const p of players) {
+            const record = this.playersInGame.get(p.id);
+            if (record) {
+                const durationMs = Date.now() - record.entryTime;
+                const session = this.state.getSession(p.id);
+                if (session) session.match.playTime = (session.match.playTime || 0) + durationMs;
+                this.playersInGame.delete(p.id); // Evitar conteos duplicados al rotar despues
+            }
+        }
 
         for (const p of players) {
             const session = this.state.getSession(p.id);
@@ -65,7 +79,7 @@ export class StatsManager {
     handleBallKick(player) {
         const now = Date.now();
         const session = this.state.getSession(player.id);
-        
+
         if (session) {
             session.match.touches++;
             if (typeof session.match.mvpPoints === 'undefined') session.match.mvpPoints = 0;
@@ -129,7 +143,7 @@ export class StatsManager {
             if (record) {
                 const durationMs = now - record.entryTime;
                 const durationSec = (durationMs / 1000).toFixed(1);
-                
+
                 // Acumulamos el tiempo en la sesión del partido
                 const session = this.state.getSession(player.id);
                 if (session) {

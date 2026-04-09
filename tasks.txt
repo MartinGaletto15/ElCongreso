@@ -1,9 +1,7 @@
 [Bot]: Urgentes
-    1 - si juega menos de el 33% del tiempo debe seguir jugando
-    2 - Implementar webhook para enviar las repeticiones a un canal de discord
-    3 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token]
-    4 - Mejorar el manejo de logs
-    5 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
+    1 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token]
+    2 - Mejorar el manejo de logs
+    3 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
 [Bot]: Normales
     1 - Iniciar el VPS
     2 - Gestion de procesos (pm2)

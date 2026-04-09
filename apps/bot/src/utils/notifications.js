@@ -18,7 +18,7 @@ export const notifications = (room) => {
             send(msg, targetId, critical ? 0xFF0000 : 0xFFFF00, "bold", critical ? 2 : 1),
 
         // El proceso Democrático (Único)
-        vote: (msg, targetId = null) => send(msg, targetId, 0x6A5ACD, "bold", 1),
+        vote: (msg, targetId = null) => send(msg, targetId, 0xFF4500, "bold", 2),
 
         // Chat
         chat: (msg, targetId = null) => send(msg, targetId, 0xFFFFFF, "normal", 1),

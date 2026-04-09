@@ -2,6 +2,10 @@ import HaxballJS from 'haxball.js';
 import { roomConfig } from './roomConfig.js';
 import { logger } from '../utils/logger.js';
 import { Bootstrapper } from './Bootstrapper.js';
+import dns from 'dns';
+
+// Fuerza el uso de IPv4 para evitar problemas de conexión al Headless Host de Haxball
+dns.setDefaultResultOrder('ipv4first');
 
 /**
  * Punto de entrada principal para el Bot de Haxball.

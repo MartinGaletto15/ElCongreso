@@ -65,25 +65,29 @@ export class RoomEvents {
         if (isAdmin) {
             this.room.setPlayerAdmin(player.id, true);
             logger.info(`Acceso administrativo concedido a: ${session.meta.name}`);
-            this.notify.success(t("SESSION.WELCOME_PRESIDENT"));
+            this.notify.success(t("SESSION.WELCOME_MEMBER", { name: session.meta.name }), player.id);
         } else {
-            this.notify.info(t("SESSION.WELCOME_MEMBER", { name: session.meta.name }));
+            this.notify.info(t("SESSION.WELCOME_MEMBER", { name: session.meta.name }), player.id);
         }
     }
 
     // Maneja la salida de un jugador (Desertor).
     onLeave(player) {
         if (player.team !== 0) {
-            // El rebalanceo ya envía el mensaje correspondiente
+            // El rebalanceo ya envía el mensaje correspondiente si estaba jugando
             this.teams.attemptRebalance(player.name, "desertor");
-        } else {
-            this.notify.info(t("SESSION.USER_RESIGNATION", { name: player.name }));
         }
+        // Ya no anunciamos públicamente si un espectador se va para evitar spam
+        
+        const session = this.state.getSession(player.id);
+        if (!session) return;
+
         const payload = this.state.prepareUpdatePayload(player);
         if (!payload) return;
-        PlayerService.update(player.auth, payload);
+        
+        PlayerService.update(session.meta.auth, payload);
         this.state.removeSession(player.id);
-        logger.info("sale de onleave")
+        logger.info("sale de onleave");
     }
 
     // Maneja cambios de equipo y sincronización de estado AFK.

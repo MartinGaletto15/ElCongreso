@@ -104,7 +104,8 @@ class StateManager {
     resetMatchStats(playerId) {
         const session = this.sessions.get(playerId);
         if (session) {
-            session.match = { goals: 0, assists: 0, ownGoals: 0, touches: 0, playTime: 0, mvps: 0, mvpPoints: 0 };
+            const cachedPlayTime = session.match.playTime || 0;
+            session.match = { goals: 0, assists: 0, ownGoals: 0, touches: 0, playTime: cachedPlayTime, mvps: 0, mvpPoints: 0 };
             session.status.isWinning = undefined;
         }
     }

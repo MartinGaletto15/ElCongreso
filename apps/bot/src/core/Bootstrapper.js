@@ -61,7 +61,7 @@ export class Bootstrapper {
         context.afk = new AFKManager(context);
         context.antiFlood = new AntiFloodManager(context);
         context.commands = new CommandRouter(context);
-        
+
         // Manejadores de eventos específicos
         this.roomEvents = new RoomEvents(context);
         this.terminal = new TerminalHandler(context);
@@ -132,7 +132,7 @@ export class Bootstrapper {
 
         // --- Eventos Externos ---
         process.stdin.on('data', (data) => terminal.handleInput(data));
-        
+
         process.on('SIGINT', () => this._handleExit('SIGINT'));
         process.on('SIGTERM', () => this._handleExit('SIGTERM'));
     }
@@ -147,7 +147,7 @@ export class Bootstrapper {
 
         // Intervalo de sugerencias
         setInterval(() => {
-            notify.info(t("COMMANDS.SUGGESTION_HELP"));
+            notify.info(t("COMMANDS.DISCORD_LINK", { url: "https://discord.gg/vDAhFCJrhY" }));
         }, 300000);
 
         // Intervalo de recordatorio AFK
@@ -164,7 +164,7 @@ export class Bootstrapper {
 
     async _handleKicked(player, reason, ban, byPlayer) {
         const { room, context } = this;
-        
+
         if (byPlayer) {
             logger.info(`Jugador ${player.name} ${ban ? 'baneado' : 'expulsado'} por ${byPlayer.name}. Razón: ${reason}`);
         } else {

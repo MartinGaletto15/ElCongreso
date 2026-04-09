@@ -48,9 +48,9 @@ export const kits = {
         {
             id: "pro",
             name: "Propuesta Republicana (PRO)",
-            angle: 90,
+            angle: 60,
             textColor: 0x000000,
-            colors: [0xFFFF00],
+            colors: [0xEDDD00],
             rival: "fp"
         },
         {
