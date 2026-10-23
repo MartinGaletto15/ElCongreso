@@ -11,37 +11,37 @@ export class MVP {
 
     // Método para calcular y anunciar el MVP
     async calculateAndAnnounceMVP() {
-        const players = this.room.getPlayerList();
+        // Los espectadores (team 0) no juegan ni pueden ser MVP.
+        const players = this.room.getPlayerList().filter(p => p.team !== 0);
         let bestPlayer = null;
         let maxPoints = null;
 
-        // 1. Iterar sobre todos los jugadores en la sala
+        // 1. Iterar sobre los jugadores que efectivamente jugaron
         for (const p of players) {
             const session = this.state.getSession(p.id);
 
             // Solo consideramos jugadores activos y con datos
-            if (session && !session.status.isAfk) {
+            if (session && !session.status.isAfk && session.match) {
                 // 2. Calcular la puntuación
                 // Fórmula: (Goles * 10) + (Asistencias * 7) - (Autogoles * 5)
                 // Nota: Asumimos que los autogoles ya restan puntos en onTeamGoal
                 const stats = session.match;
-                session.match.mvpPoints = ((stats.goals * 10) + (stats.assists * 7) + (stats.touches * 0.1)) - (stats.ownGoals * 5);
+                const points = ((stats.goals * 10) + (stats.assists * 7) + (stats.touches * 0.1)) - (stats.ownGoals * 5);
+                session.match.mvpPoints = Number.isFinite(points) ? points : 0;
 
                 // 3. Comparar y actualizar al mejor
-                if (session.match.mvpPoints > maxPoints || maxPoints === null) {
+                if (maxPoints === null || session.match.mvpPoints > maxPoints) {
                     maxPoints = session.match.mvpPoints;
                     bestPlayer = p;
                 }
             }
         }
 
-        if (bestPlayer) {
+        // 4. Solo se otorga el MVP si hubo una actuación positiva; de lo
+        // contrario no se incrementa la estadística ni se anuncia nada.
+        if (bestPlayer && maxPoints > 0) {
             const session = this.state.getSession(bestPlayer.id);
             session.match.mvps++;
-        }
-
-        // 4. Anunciar el resultado
-        if (bestPlayer && maxPoints) {
             this.notify.success(t("MATCH.MVP_ANNOUNCEMENT", {
                 player: bestPlayer.name
             }));

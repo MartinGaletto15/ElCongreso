@@ -8,12 +8,16 @@ export class StadiumManager {
         this.state = context.state;
         this.currentMap = null;
         this.isChangingMap = false;
+        // Hook opcional para esperar el guardado disparado por stopGame.
+        this.waitForPendingSave = null;
     }
 
     /**
      * Actualiza el estadio automáticamente según la cantidad de jugadores activos (No AFK).
+     * @param {{ restart?: boolean }} options - Cuando restart es false, solo
+     * cambia el mapa sin detener/iniciar el partido (el llamador controla el flujo).
      */
-    async updateStadium() {
+    async updateStadium({ restart = true } = {}) {
         if (this.isChangingMap) return;
 
         const activeCount = this.room.getPlayerList().filter(p => {
@@ -31,11 +35,15 @@ export class StadiumManager {
         this.isChangingMap = true;
         try {
             logger.info(`🏟️ Cambiando recinto a: ${activeCount} jugadores activos...`);
-            this.room.stopGame();
+            if (restart) this.room.stopGame();
             this.room.setCustomStadium(targetMap);
             this.currentMap = targetMap;
-            await sleep(2000);
-            this.room.startGame();
+            if (restart) {
+                await sleep(2000);
+                // No iniciamos hasta que la persistencia de onGameStop termine.
+                if (this.waitForPendingSave) await this.waitForPendingSave();
+                this.room.startGame();
+            }
         } finally {
             this.isChangingMap = false;
         }

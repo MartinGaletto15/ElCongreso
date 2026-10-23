@@ -18,24 +18,149 @@ export class GameEventManager {
 
         // Managers especializados
         this.stadium = new StadiumManager(context);
+        this.stadium.waitForPendingSave = () => this._waitForPendingSave();
         this.kits = new KitManager(context);
         this.stats = new StatsManager(context);
+
+        // Sincronización del final de partido: evita que un guardado async se
+        // cruce con la rotación o con el inicio del siguiente partido.
+        this._stopPromise = null;
+        this._isRecording = false;
+        this._matchEnding = false;
     }
 
     async onVictory(scores) {
-        // 1. MVP y Auditoría de ganadores/perdedores
-        this.mvpManager.calculateAndAnnounceMVP();
-        this._updateWinnerStatus(scores);
-        this._logMatchResults(scores);
-
-        this.room.stopGame();
+        this._matchEnding = true;
 
         try {
-            const replay = this.room.stopRecording();
-            
+            // La repetición debe capturarse antes de detener el partido: si
+            // onGameStop la detiene primero, el archivo llega vacío.
+            const replay = this._takeReplay();
+
+            // 1. MVP y Auditoría de ganadores/perdedores (antes del guardado)
+            await this.mvpManager.calculateAndAnnounceMVP();
+            this._updateWinnerStatus(scores);
+            this._logMatchResults(scores);
+
+            // 2. Detener el partido y esperar a que onGameStop persista las
+            // estadísticas antes de tocar equipos, mapa o iniciar otra partida.
+            this.room.stopGame();
+            await this._waitForPendingSave();
+
+            this._sendReplay(replay, scores);
+
+            await sleep(2000);
+
+            // 3. Gestionar Cambio de Estadio y Rotación. El partido ya está
+            // detenido: solo se cambia el mapa, sin un startGame intermedio.
+            const matchDuration = scores.time;
+            await this.stadium.updateStadium({ restart: false });
+            await this._handleRotation(scores, matchDuration);
+
+            this.notify.success(t("MATCH.VICTORY_SUMMARY", {
+                scoreRed: scores.red,
+                scoreBlue: scores.blue
+            }));
+
+            await sleep(2000);
+            this.room.startGame();
+        } finally {
+            this._matchEnding = false;
+        }
+    }
+
+    onGameStart() {
+        this.room.startRecording();
+        this._isRecording = true;
+        this._resetAfkCounters();
+        this.stats.startMatchTracking();
+    }
+
+    async onGameStop() {
+        // Si ya hay un guardado en curso, no lo duplicamos (stopGame puede
+        // dispararse más de una vez durante el cierre del partido).
+        if (this._stopPromise) return this._stopPromise;
+
+        this._takeReplay();
+        this._stopPromise = this.stats.saveAllStats();
+
+        try {
+            await this._stopPromise;
+        } finally {
+            this._stopPromise = null;
+        }
+    }
+
+    onTeamGoal(team) {
+        this.stats.handleGoal(team);
+    }
+
+    onPlayerBallKick(player) {
+        this.stats.handleBallKick(player);
+    }
+
+    onPlayerTeamChange(player) {
+        this.stats.handleTeamChange(player);
+    }
+
+    /**
+     * Delegación a KitManager
+     */
+    async setRandomDuelo() {
+        await this.kits.setRandomDuelo();
+    }
+
+    /**
+     * Reinicio manual (!rr): espera el guardado disparado por stopGame antes
+     * de iniciar la siguiente partida, para no resetear estadísticas a mitad
+     * de la persistencia.
+     */
+    async restartMatch() {
+        this._matchEnding = true;
+        try {
+            this.room.stopGame();
+            await this._waitForPendingSave();
+            this.room.startGame();
+        } finally {
+            this._matchEnding = false;
+        }
+    }
+
+    /**
+     * Delegación a StadiumManager.
+     * Durante el cierre de un partido se ignora: el propio onVictory decide
+     * cuándo cambiar el mapa y cuándo volver a iniciar.
+     */
+    async updateStadium(options = {}) {
+        if (this._matchEnding) return;
+        await this.stadium.updateStadium(options);
+    }
+
+    // --- MÉTODOS DE APOYO (Lógica de flujo) ---
+
+    _takeReplay() {
+        if (!this._isRecording) return null;
+
+        this._isRecording = false;
+        try {
+            return this.room.stopRecording();
+        } catch (error) {
+            logger.error(`[Replay] Error al detener la grabación: ${error.message}`);
+            return null;
+        }
+    }
+
+    async _waitForPendingSave() {
+        if (this._stopPromise) await this._stopPromise;
+    }
+
+    _sendReplay(replay, scores) {
+        if (!replay) return;
+
+        try {
             // Formato de fecha argentina: DD-MM-YYYY_HHmm
             const now = new Date();
-            const dateStr = now.toLocaleString("es-AR", { 
+            const dateStr = now.toLocaleString("es-AR", {
                 timeZone: "America/Argentina/Buenos_Aires",
                 day: "2-digit", month: "2-digit", year: "numeric",
                 hour: "2-digit", minute: "2-digit", hour12: false
@@ -58,63 +183,9 @@ export class GameEventManager {
 
             webhook.sendFile(replay, fileName, message);
         } catch (error) {
-            logger.error(`[Webhook] Error al capturar repetición: ${error.message}`);
+            logger.error(`[Webhook] Error al enviar la repetición: ${error.message}`);
         }
-
-        await sleep(2000);
-
-        // 2. Gestionar Cambio de Estadio y Rotación
-        const matchDuration = scores.time;
-        await this.stadium.updateStadium();
-        await this._handleRotation(scores, matchDuration);
-
-        this.notify.success(t("MATCH.VICTORY_SUMMARY", {
-            scoreRed: scores.red,
-            scoreBlue: scores.blue
-        }));
-
-        await sleep(2000);
-        this.room.startGame();
     }
-
-    onGameStart() {
-        this.room.startRecording();
-        this._resetAfkCounters();
-        this.stats.startMatchTracking();
-    }
-
-    async onGameStop() {
-        this.room.stopRecording();
-        await this.stats.saveAllStats();
-    }
-
-    onTeamGoal(team) {
-        this.stats.handleGoal(team);
-    }
-
-    onPlayerBallKick(player) {
-        this.stats.handleBallKick(player);
-    }
-
-    onPlayerTeamChange(player) {
-        this.stats.handleTeamChange(player);
-    }
-
-    /**
-     * Delegación a KitManager
-     */
-    setRandomDuelo() {
-        this.kits.setRandomDuelo();
-    }
-
-    /**
-     * Delegación a StadiumManager
-     */
-    async updateStadium() {
-        await this.stadium.updateStadium();
-    }
-
-    // --- MÉTODOS DE APOYO (Lógica de flujo) ---
 
     _updateWinnerStatus(scores) {
         const winningTeam = scores.red > scores.blue ? 1 : 2;

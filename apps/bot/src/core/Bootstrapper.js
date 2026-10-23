@@ -89,9 +89,11 @@ export class Bootstrapper {
 
         // --- Eventos de Juego ---
         eventManager.on('onTeamVictory', (scores) => game.onVictory(scores));
-        eventManager.on('onGameStart', () => {
-            game.setRandomDuelo();
+        eventManager.on('onGameStart', async () => {
+            // Las estadísticas arrancan ya; los colores se aplican cuando
+            // responde la API (con el catálogo local como respaldo).
             game.onGameStart();
+            await game.setRandomDuelo();
         });
         eventManager.on('onGameStop', () => game.onGameStop());
         eventManager.on('onTeamGoal', (team) => game.onTeamGoal(team));
