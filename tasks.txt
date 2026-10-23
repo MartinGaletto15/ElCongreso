@@ -1,8 +1,10 @@
 [Bot]: Urgentes
-    1 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token]
-    2 - Mejorar el manejo de logs
-    3 - hacer que dependiendo del rol que tengas en la db puedas acceder a los comandos de administrador
+    1 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token] (pendiente)
+    2 - Mejorar el manejo de logs (pendiente)
+
 [Bot]: Normales
-    1 - Iniciar el VPS
-    2 - Gestion de procesos (pm2)
-    3 - definir un rol especifico para los moderadores
+    1 - Iniciar el VPS (pendiente)
+    2 - Gestion de procesos (pm2) (pendiente)
+    3 - Definir un rol de moderador formal (pendiente).
+        El valor "mod" ya existe en el schema de Players y en ROLE_LEVELS;
+        falta formalizar su asignacion, permisos y alcance.
