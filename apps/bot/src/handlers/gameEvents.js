@@ -158,30 +158,62 @@ export class GameEventManager {
         if (!replay) return;
 
         try {
-            // Formato de fecha argentina: DD-MM-YYYY_HHmm
             const now = new Date();
+            const timeZone = "America/Argentina/Buenos_Aires";
+
+            // Formato de fecha argentina: DD-MM-YYYY_HHmm
             const dateStr = now.toLocaleString("es-AR", {
-                timeZone: "America/Argentina/Buenos_Aires",
+                timeZone,
                 day: "2-digit", month: "2-digit", year: "numeric",
                 hour: "2-digit", minute: "2-digit", hour12: false
             }).replace(/\//g, "-").replace(", ", "_").replace(":", "");
 
             const fileName = `Congreso_${dateStr}_Rojo${scores.red}-Azul${scores.blue}.hbr`;
 
-            // Obtener formaciones
+            // Formaciones: una línea por jugador para que el embed se lea como plantilla.
             const players = this.room.getPlayerList();
-            const redPlayers = players.filter(p => p.team === 1).map(p => p.name).join(", ");
-            const bluePlayers = players.filter(p => p.team === 2).map(p => p.name).join(", ");
+            const formatTeam = (team) => {
+                const names = players
+                    .filter(p => p.team === team && p.name?.trim())
+                    .map(p => `• ${p.name.trim()}`);
 
-            const message = t("AUDIT.REPLAY_SENT_DISCORD", {
-                scoreRed: scores.red,
-                scoreBlue: scores.blue,
-                redPlayers: redPlayers || "Vacío",
-                bluePlayers: bluePlayers || "Vacío",
-                date: now.toLocaleDateString("es-AR") + " " + now.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })
+                return names.length > 0
+                    ? names.join("\n")
+                    : t("AUDIT.REPLAY_EMBED.EMPTY_TEAM");
+            };
+
+            const winnerText = scores.red > scores.blue
+                ? t("AUDIT.REPLAY_EMBED.WINNER_RED")
+                : scores.blue > scores.red
+                    ? t("AUDIT.REPLAY_EMBED.WINNER_BLUE")
+                    : t("AUDIT.REPLAY_EMBED.DRAW");
+
+            // El embed toma el color del ganador (gris si empatan).
+            const winnerColor = scores.red === scores.blue
+                ? 0x95A5A6
+                : scores.red > scores.blue ? 0xE6413D : 0x3498DB;
+
+            const readableDate = now.toLocaleString("es-AR", {
+                timeZone,
+                dateStyle: "long",
+                timeStyle: "short"
             });
 
-            webhook.sendFile(replay, fileName, message);
+            const embed = {
+                title: t("AUDIT.REPLAY_EMBED.TITLE"),
+                description: [
+                    t("AUDIT.REPLAY_EMBED.RESULT", { scoreRed: scores.red, scoreBlue: scores.blue }),
+                    winnerText
+                ].join("\n"),
+                color: winnerColor,
+                fields: [
+                    { name: t("AUDIT.REPLAY_EMBED.RED_TEAM"), value: formatTeam(1), inline: true },
+                    { name: t("AUDIT.REPLAY_EMBED.BLUE_TEAM"), value: formatTeam(2), inline: true }
+                ],
+                footer: { text: t("AUDIT.REPLAY_EMBED.FOOTER", { date: readableDate }) }
+            };
+
+            webhook.sendFile(replay, fileName, { embeds: [embed] });
         } catch (error) {
             logger.error(`[Webhook] Error al enviar la repetición: ${error.message}`);
         }

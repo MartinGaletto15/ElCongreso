@@ -47,7 +47,17 @@
     },
     "AUDIT": {
         "GAME_FINISHED": "🏁 PARTIDO FINALIZADO\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}\n🔴 ROJO: [{{redList}}]\n🔵 AZUL: [{{blueList}}]\n🏛️ SUPLENTES: [{{subList}}]",
-        "REPLAY_SENT_DISCORD": "🏛️ **Partido del {{date}}**\n\n🔴 **Bloque Rojo**: {{redPlayers}}\n🔵 **Bloque Azul**: {{bluePlayers}}\n\n⚽ **Resultado**: 🔴{{scoreRed}} - 🔵{{scoreBlue}}"
+        "REPLAY_EMBED": {
+            "TITLE": "🏛️ Partido del Congreso",
+            "RESULT": "**Resultado final:** 🔴 **{{scoreRed}}** — **{{scoreBlue}}** 🔵",
+            "WINNER_RED": "🏆 Gana el Bloque Rojo",
+            "WINNER_BLUE": "🏆 Gana el Bloque Azul",
+            "DRAW": "🤝 Empate",
+            "RED_TEAM": "🔴 Bloque Rojo",
+            "BLUE_TEAM": "🔵 Bloque Azul",
+            "EMPTY_TEAM": "*Sin jugadores*",
+            "FOOTER": "🏛️ El Congreso · {{date}}"
+        }
     },
     "DEV": {
         "ERROR_PLAYER_NOT_FOUND": "No se encontró ningún ciudadano con ese ID."

@@ -29,7 +29,12 @@ export class WebhookManager {
         }
     }
 
-    async sendFile(fileBuffer, fileName, message = "") {
+    /**
+     * Envía un archivo adjunto con un mensaje opcional.
+     * `payload` puede ser un string (contenido plano) o un objeto de Discord
+     * ({ content, embeds }) para mensajes con formato enriquecido.
+     */
+    async sendFile(fileBuffer, fileName, payload = "") {
         if (!this.url) {
             logger.warn("[Webhook] No se ha configurado DISCORD_WEBHOOK_URL en el .env");
             return;
@@ -41,8 +46,9 @@ export class WebhookManager {
             const blob = new Blob([fileBuffer], { type: "application/octet-stream" });
             formData.append("file", blob, fileName);
 
-            if (message) {
-                formData.append("payload_json", JSON.stringify({ content: message }));
+            if (payload && (typeof payload === "string" || Object.keys(payload).length > 0)) {
+                const body = typeof payload === "string" ? { content: payload } : payload;
+                formData.append("payload_json", JSON.stringify(body));
             }
 
             const response = await fetch(this.url, {
