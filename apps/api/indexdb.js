@@ -1,4 +1,5 @@
 import express from 'express';
+import cors from 'cors';
 import dotenv from 'dotenv';
 import router from './src/routes/index.js';
 import { sequelize } from './src/models/index.js'; // <--- 1. Importa la instancia de sequelize
@@ -9,6 +10,16 @@ import { logger } from './src/utils/logger.js';
 dotenv.config();
 const app = express();
 
+// CORS para el panel web. Sin CORS_ORIGIN se refleja cualquier origen; en
+// producción conviene limitarlo a la URL del panel (separadas por comas).
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+    .split(',')
+    .map(origin => origin.trim())
+    .filter(Boolean);
+
+app.use(cors({
+    origin: allowedOrigins.length > 0 ? allowedOrigins : true
+}));
 app.use(express.json());
 
 app.use('/api', router);
