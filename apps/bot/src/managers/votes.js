@@ -1,5 +1,6 @@
 import { logger } from "../utils/logger.js";
 import { t } from "../utils/translator.js";
+import { getRoleLevel } from "../utils/roles.js";
 
 export class VoteManager {
     constructor(context) {
@@ -14,7 +15,13 @@ export class VoteManager {
         this.timeout = null;
     }
 
-    vote(player, targetId) {
+    vote(player, rawTargetId) {
+        // Normalizamos el ID: puede llegar como string desde el chat.
+        const targetId = Number(rawTargetId);
+        if (!Number.isInteger(targetId)) {
+            return this.notify.vote(t("VOTING.TARGET_NOT_FOUND"), player.id);
+        }
+
         // 1. Verificamos si ya hay una votación en curso
         if (this.playerToKick && this.playerToKick.id !== targetId) {
             this.notify.vote(t("VOTING.ACTIVE_VOTE_EXISTS", { name: this.playerToKick.name }), player.id);
@@ -31,9 +38,8 @@ export class VoteManager {
             const targetSession = this.state.getSession(targetId);
 
             if (executorSession && targetSession) {
-                const ROLE_LEVELS = { 'player': 0, 'mod': 1, 'admin': 2, 'owner': 3 };
-                const executorLevel = ROLE_LEVELS[executorSession.persistence.role] || 0;
-                const targetLevel = ROLE_LEVELS[targetSession.persistence.role] || 0;
+                const executorLevel = getRoleLevel(executorSession.persistence.role);
+                const targetLevel = getRoleLevel(targetSession.persistence.role);
 
                 // Un player no puede iniciar votación contra alguien de rango superior.
                 if (targetLevel > 0 && executorLevel <= targetLevel) {

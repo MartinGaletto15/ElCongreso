@@ -1,5 +1,6 @@
 import { t } from "../utils/translator.js";
-import { commands, ROLE_LEVELS } from "./list.js";
+import { getRoleLevel } from "../utils/roles.js";
+import { commands } from "./list.js";
 
 export class CommandRouter {
     constructor(context) {
@@ -37,7 +38,9 @@ export class CommandRouter {
         // Validación de permisos automática
         const session = this.ctx.state.getSession(player.id);
         const playerRole = session?.persistence?.role || 'player';
-        const playerLevel = ROLE_LEVELS[playerRole];
+        // Un rol desconocido cae en 0 (player) para no habilitar comandos de
+        // administrador por comparaciones con undefined.
+        const playerLevel = getRoleLevel(playerRole);
 
         if (playerLevel < cmd.permission) {
             this.ctx.notify.alert(t("MODERATION.HIERARCHY_ERROR"), player.id);
@@ -45,7 +48,12 @@ export class CommandRouter {
         }
 
         try {
-            cmd.execute(this.ctx, player, args);
+            const result = cmd.execute(this.ctx, player, args);
+            // Varios comandos son async (adminban, adminwarn, rr...). El router
+            // es sync para bloquear el chat, pero no debe perder sus errores.
+            if (result && typeof result.catch === "function") {
+                result.catch(error => console.error(`Error ejecutando comando !${commandName}:`, error));
+            }
         } catch (error) {
             console.error(`Error ejecutando comando !${commandName}:`, error);
         }

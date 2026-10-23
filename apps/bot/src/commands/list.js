@@ -1,17 +1,23 @@
 import { logger } from "../utils/logger.js";
 import { t } from "../utils/translator.js";
+import { ROLE_LEVELS, getRoleLevel } from "../utils/roles.js";
 import { BansService } from "../api/BansService.js";
 import { SuggestionService } from "../api/SuggestionService.js";
 
-/**
- * RANGOS DE PERMISOS:
- * 0: Player | 1: Mod | 2: Admin | 3: Owner (Developer)
- */
-export const ROLE_LEVELS = { 'player': 0, 'mod': 1, 'admin': 2, 'owner': 3 };
+export { ROLE_LEVELS };
 
-// HELPER: Validación de objetivos para comandos de moderación
-const validateTarget = (ctx, player, args, defaultReason) => {
-    const targetId = parseInt(args[0]);
+// Tipos de ban aceptados por !adminban (1: 24h, 2: 7 días, 3: permanente).
+const BAN_TYPES = {
+    "1": { duration: 24, apiType: "StandarBan" },
+    "2": { duration: 168, apiType: "WeekBan" },
+    "3": { duration: 9999, apiType: "PermaBan" }
+};
+
+// HELPER: Validación de objetivos para comandos de moderación.
+// reasonStartIndex permite que cada comando indique dónde empieza la razón
+// (adminkick/adminwarn: posición 1; adminban: posición 1 o 2 según el tipo).
+const validateTarget = (ctx, player, args, defaultReason, reasonStartIndex = 1) => {
+    const targetId = parseInt(args[0], 10);
     if (isNaN(targetId)) {
         ctx.notify.alert(t("COMMANDS.KICK_USAGE_ERROR"), player.id, true);
         return null;
@@ -23,19 +29,22 @@ const validateTarget = (ctx, player, args, defaultReason) => {
         return null;
     }
 
-    const reason = args.slice(2).join(" ") || defaultReason;
+    const reason = args.slice(reasonStartIndex).join(" ").trim() || defaultReason;
 
     // Verificación de Jerarquía
     const pSession = ctx.state.getSession(player.id);
     const tSession = ctx.state.getSession(targetId);
 
-    if (pSession && tSession) {
-        const pLevel = ROLE_LEVELS[pSession.persistence.role] || 0;
-        const tLevel = ROLE_LEVELS[tSession.persistence.role] || 0;
-        if (pLevel <= tLevel) {
-            ctx.notify.alert(t("MODERATION.HIERARCHY_ERROR"), player.id);
-            return null;
-        }
+    if (!pSession || !tSession) {
+        ctx.notify.alert(t("DEV.ERROR_PLAYER_NOT_FOUND"), player.id, true);
+        return null;
+    }
+
+    const pLevel = getRoleLevel(pSession.persistence.role);
+    const tLevel = getRoleLevel(tSession.persistence.role);
+    if (pLevel <= tLevel) {
+        ctx.notify.alert(t("MODERATION.HIERARCHY_ERROR"), player.id);
+        return null;
     }
 
     return { id: targetId, player: target, reason, pSession, tSession };
@@ -50,7 +59,7 @@ export const commands = [
         execute: (ctx, player) => {
             const session = ctx.state.getSession(player.id);
             const playerRole = session?.persistence?.role || 'player';
-            const playerLevel = ROLE_LEVELS[playerRole];
+            const playerLevel = getRoleLevel(playerRole);
 
             const availableCmds = commands
                 .filter(cmd => playerLevel >= cmd.permission)
@@ -124,7 +133,7 @@ export const commands = [
     {
         name: "votekick",
         permission: 0,
-        execute: (ctx, player, args) => ctx.votes.vote(player, args[0])
+        execute: (ctx, player, args) => ctx.votes.vote(player, parseInt(args[0], 10))
     },
     {
         name: "si",
@@ -139,8 +148,8 @@ export const commands = [
     {
         name: "rr",
         permission: 2,
-        execute: (ctx, player) => {
-            ctx.room.stopGame(); ctx.room.startGame();
+        execute: async (ctx, player) => {
+            await ctx.game.restartMatch();
             ctx.notify.success(t("COMMANDS.ADMIN_RESTART"), player.id);
         }
     },
@@ -181,15 +190,21 @@ export const commands = [
         name: "adminban",
         permission: 2,
         execute: async (ctx, player, args) => {
-            const target = validateTarget(ctx, player, args, "Baneado por la autoridad.");
+            // Sintaxis: !adminban [id] [tipo] [razón]
+            // El tipo es opcional: si el segundo argumento no es 1, 2 o 3 se
+            // interpreta como parte de la razón (compatibilidad con el README).
+            const typeArg = args[1];
+            const hasType = Object.prototype.hasOwnProperty.call(BAN_TYPES, typeArg);
+            const { duration, apiType } = hasType ? BAN_TYPES[typeArg] : BAN_TYPES["1"];
+
+            const target = validateTarget(
+                ctx,
+                player,
+                args,
+                "Baneado por la autoridad.",
+                hasType ? 2 : 1
+            );
             if (!target) return;
-
-            const typeBan = args[1];
-            let duration = 24;
-            let apiType = "StandarBan";
-
-            if (typeBan === "2") { duration = 168; apiType = "WeekBan"; }
-            else if (typeBan === "3") { duration = 9999; apiType = "PermaBan"; }
 
             const res = await BansService.create({
                 auth: target.tSession.persistence.auth,
