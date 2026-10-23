@@ -12,7 +12,7 @@ export const BansService = {
     },
 
     async addWarn(auth) {
-        const response = await api.get(`/bans/warn/${auth}`);
+        const response = await api.post(`/bans/warn/${auth}`, {});
         return { status: response.status, data: response.data };
     },
 

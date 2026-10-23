@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import router from './src/routes/index.js';
 import { sequelize } from './src/models/index.js'; // <--- 1. Importa la instancia de sequelize
+import { migrateLegacyBansSchema } from './src/migrations/bansSchema.js';
 import { seedDefaultKits } from './src/seed/kits.js';
 import { logger } from './src/utils/logger.js';
 
@@ -17,6 +18,8 @@ const PORT = 3000;
 // 2. Envuelve el inicio del servidor en una función asíncrona para sincronizar la DB primero
 const startServer = async () => {
     try {
+        await migrateLegacyBansSchema();
+
         // sync({ force: false }) crea las tablas si no existen, pero no borra datos previos
         await sequelize.sync({ force: false });
         logger.info('📦 Base de datos sincronizada correctamente.');

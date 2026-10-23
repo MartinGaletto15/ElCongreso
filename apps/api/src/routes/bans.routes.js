@@ -13,7 +13,7 @@ const router = Router();
 
 router.post('/', authorizeAccess(), CreateBan);
 router.get('/', GetBans);
-router.get('/warn/:auth', AddWarnByAuth);
+router.post('/warn/:auth', authorizeAccess(), AddWarnByAuth);
 router.get('/:auth', GetBanByAuth);
 router.delete('/:auth', authorizeAccess(['admin']), DeleteBan);
 
