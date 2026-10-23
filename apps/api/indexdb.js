@@ -2,6 +2,7 @@ import express from 'express';
 import dotenv from 'dotenv';
 import router from './src/routes/index.js';
 import { sequelize } from './src/models/index.js'; // <--- 1. Importa la instancia de sequelize
+import { seedDefaultKits } from './src/seed/kits.js';
 import { logger } from './src/utils/logger.js';
 
 dotenv.config();
@@ -19,6 +20,8 @@ const startServer = async () => {
         // sync({ force: false }) crea las tablas si no existen, pero no borra datos previos
         await sequelize.sync({ force: false });
         logger.info('📦 Base de datos sincronizada correctamente.');
+
+        await seedDefaultKits();
 
         app.listen(PORT, () => {
             logger.info(`🚀 El Congreso está sesionando en http://localhost:${PORT}`);

@@ -2,5 +2,5 @@
   "name": "@congreso/shared",
   "version": "1.0.0",
   "type": "module",
-  "main": "./playerSchema.js"
+  "main": "./index.js"
 }
