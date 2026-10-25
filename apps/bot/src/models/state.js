@@ -1,5 +1,16 @@
 import { toPlayerDTO } from './playersDTO.js';
 
+// Estructura única de stats de partido (evita que create y reset se desincronicen)
+const createMatchStats = (playTime = 0) => ({
+    goals: 0,
+    assists: 0,
+    ownGoals: 0,
+    touches: 0,
+    playTime, // Tiempo total jugado en milisegundos
+    mvps: 0,
+    mvpPoints: 0
+});
+
 class StateManager {
     constructor() {
         this.sessions = new Map(); // Gestión de sesiones por ID de Haxball
@@ -19,9 +30,7 @@ class StateManager {
             // METADATOS (Identidad fija en la sesión)
             meta: {
                 name: player.name,
-                auth: player.auth,
-                id: player.id,
-                isNew: !dbData
+                auth: player.auth
             },
 
             // PERSISTENCIA (Espejo de la DB - Stats históricas)
@@ -29,31 +38,17 @@ class StateManager {
 
             // STATUS (Estado volátil de la sesión técnica)
             status: {
-                lastActivity: Date.now(),
-                pos: { x: 0, y: 0 },
                 isAfk: false,
                 isWinning: undefined,
                 seeMsg: true,
-                afkCounter: 0,
-                mutedUntil: Date.now()
+                afkCounter: 0
             },
 
             // MATCH (Estadísticas exclusivas del partido en curso)
-            match: {
-                goals: 0,
-                assists: 0,
-                ownGoals: 0,
-                touches: 0,
-                playTime: 0, // Tiempo total jugado en milisegundos
-                wins: 0,
-                mvpPoints: 0,
-                mvps: 0
-            },
+            match: createMatchStats(),
 
             // SEGURIDAD (Control de comportamiento)
             security: {
-                isMuted: false,
-                mutedUntil: 0,
                 spamStrikes: 0,
                 msgHistory: [],
                 lastMessageContent: "",
@@ -105,7 +100,7 @@ class StateManager {
         const session = this.sessions.get(playerId);
         if (session) {
             const cachedPlayTime = session.match.playTime || 0;
-            session.match = { goals: 0, assists: 0, ownGoals: 0, touches: 0, playTime: cachedPlayTime, mvps: 0, mvpPoints: 0 };
+            session.match = createMatchStats(cachedPlayTime);
             session.status.isWinning = undefined;
         }
     }

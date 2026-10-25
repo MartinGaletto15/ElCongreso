@@ -1,10 +1,184 @@
-[Bot]: Urgentes
-    1 - Implementar puppeteer para la futura automatizacion de reinicio de sala [o alguna manera de actualizar el token] (pendiente)
-    2 - Mejorar el manejo de logs (pendiente)
+# Tasks — Bot (apps/bot)
 
-[Bot]: Normales
-    1 - Iniciar el VPS (pendiente)
-    2 - Gestion de procesos (pm2) (pendiente)
-    3 - Definir un rol de moderador formal (pendiente).
-        El valor "mod" ya existe en el schema de Players y en ROLE_LEVELS;
-        falta formalizar su asignacion, permisos y alcance.
+> Actualizado: 23/10/2026
+> Alcance: `apps/bot` (se incluyen integraciones con `apps/api` cuando afectan al bot).
+> Prioridades: **P0 urgente** · **P1 alta** · **P2 media** · **P3 baja**
+> Tipos: **BUG** · **MEJORA** · **PENDIENTE** · **DEUDA TÉCNICA**
+
+---
+
+## P0 — Urgente
+
+### Bugs
+
+- [ ] **[BUG] Evitar doble conteo de estadísticas si falla el guardado.**
+  `prepareUpdatePayload` muta `persistence` (goles, assists, mvps, wins/losses) *antes* de que la API confirme, y `saveAllStats` solo llama a `resetMatchStats` si el update fue OK (`managers/stats.js:64-72`, `models/state.js:66-97`). Si la API falla o se reintenta, el siguiente guardado vuelve a sumar el mismo partido.
+  - Calcular el payload sin mutar, o aplicar el incremento recién cuando el update responde OK.
+  - Si falla, dejar la sesión intacta para reintentar (sin duplicar).
+
+- [ ] **[BUG] Un empate otorga victoria al equipo azul.**
+  `winningTeam = scores.red > scores.blue ? 1 : 2` trata el empate como victoria azul, tanto al marcar `isWinning` (`handlers/gameEvents.js:222-229`) como en la rotación “gana queda” (`managers/teams.js:58-61`). En empate, azul suma win y rojo suma loss.
+  - Detectar `scores.red === scores.blue` y definir criterio: no otorgar win/loss, o repetir el partido.
+
+- [ ] **[BUG] El mute de anti-flood no se persiste y no sobrevive a una reconexión.**
+  `antiFlood` modifica `persistence.isMuted` / `persistence.mutedUntil`, pero `prepareUpdatePayload` no incluye esos campos en el payload (`models/state.js:85-96`). Además, `toPlayerDTO` no convierte `mutedUntil` (la API lo devuelve como string ISO) y `antiFlood` lo compara como número (`managers/antiFlood.js:30,49-59`), por lo que un mute persistido no se aplicaría correctamente.
+  - Incluir `isMuted` y `mutedUntil` en el payload (enviar `null` si no hay mute).
+  - Normalizar `mutedUntil` a timestamp en `playersDTO.js` o en `antiFlood`.
+
+### Pendientes
+
+- [ ] **[PENDIENTE] Automatizar el reinicio de la sala / renovación del token.**
+  Implementar Puppeteer (o el mecanismo que se defina) para reiniciar la sala o refrescar el token de Haxball. Hoy `haxball.js` solo arranca una vez y, si la conexión se cae, el bot queda caído.
+  - Definir flujo de obtención/renovación del token.
+  - Agregar reconexión automática con backoff y aviso por webhook/log.
+
+- [ ] **[PENDIENTE] Mejorar el manejo de logs.** (`utils/logger.js`)
+  - [ ] Rotación por tamaño/fecha y política de retención (hoy los archivos crecen sin límite).
+  - [ ] Escritura asíncrona o `createWriteStream` en lugar de `appendFileSync` (bloquea el event loop en cada mensaje de chat).
+  - [ ] Timestamps en ISO 8601 con zona horaria (hoy `toLocaleString()` sin zona).
+  - [ ] Manejo de errores de escritura para que un fallo de disco no tumbe el bot.
+  - [ ] Separar salida de consola y archivo, y unificar el nivel/categoría.
+  - [ ] Reducir ruido: los 404 esperados de la API se registran como `ERROR` (ver P2).
+
+---
+
+## P1 — Alta
+
+### Bugs
+
+- [ ] **[BUG] Las peticiones a la API no tienen timeout.**
+  `apiClient.request` usa `fetch` sin `AbortSignal` (`api/apiClient.js:20-24`). Si la API se cuelga, `roomEvents.onJoin` queda esperando y el jugador entra sin sesión creada: no hay stats, AFK ni gestión de equipos para él.
+  - Agregar timeout de 3–5 s y degradar con valores locales (la sesión debe crearse igual).
+
+- [ ] **[BUG] El mapa se elige contando espectadores.**
+  `StadiumManager.updateStadium` cuenta a todos los no-AFK, incluidos los que están en `team 0` (`managers/stadium.js:23-26`). Con 4 espectadores y un 1v1 puede seleccionar el mapa de x3.
+  - Filtrar `p.team !== 0` (y opcionalmente excluir AFK).
+
+- [ ] **[BUG] `!info` no le responde al jugador.**
+  `list.js:244` llama a `ctx.notify.debug(info, player.id)`, pero `notifications.debug` solo recibe `msg` y escribe al log (`utils/notifications.js:27`). El comando de owner no muestra nada en la sala.
+  - Enviar la info por `notify.infoSmall`/`alert` al `player.id`, o extender `debug` para aceptar destinatario.
+
+- [ ] **[BUG] El timer del limbo puede borrar una sesión nueva.**
+  `removeSession` programa un `setTimeout` de 5 s sin guardar el handle; `createSession` borra la entrada del limbo pero no cancela el timer (`models/state.js:22-24,108-121`). Si el jugador vuelve a entrar y salir dentro de esos 5 s, el timer viejo puede borrar la entrada nueva.
+  - Guardar el timer por jugador y hacer `clearTimeout` en `createSession`/nueva `removeSession`.
+
+- [ ] **[BUG] `!adminwarn` no reinicia los warns después del ban automático.**
+  Al llegar a 3 warns se crea un ban de 24 h, pero `warns` queda en 3. Cuando el jugador vuelve, el siguiente warn lo vuelve a banear de inmediato (`commands/list.js:171-185`; la API solo incrementa en `BansServices.js:108-131`).
+  - Reiniciar `warns` a 0 al aplicar el ban (nuevo endpoint o lógica en la API).
+
+- [ ] **[BUG] Posible crash de comandos durante el ingreso.**
+  `onJoin` espera a la API antes de crear la sesión. Si el jugador escribe `!msg` en esa ventana, `session` es `undefined` y el comando falla (`commands/list.js:227-229`); el router lo atrapa y solo imprime por consola, sin avisar al jugador.
+  - Guardas `if (!session)` con respuesta al usuario.
+  - Crear la sesión con datos locales antes de esperar a la API.
+
+- [ ] **[BUG] Rama muerta `ban.data.cleaned`.**
+  `roomEvents.onJoin` comprueba `ban.data.cleaned` (`handlers/roomEvents.js:25`), pero la API nunca devuelve ese campo. Eliminar la rama o implementar el concepto de ban “limpiado”.
+
+### Mejoras
+
+- [ ] **[MEJORA] Validar variables de entorno al arranque.**
+  Solo se valida `HAXBALL_TOKEN` (`core/roomConfig.js`). Si faltan `URL` o `BOT_SECRET`, el bot arranca y falla silenciosamente en cada llamada a la API.
+  - Fallar temprano con un mensaje claro.
+
+- [ ] **[MEJORA] Quórum de `!votekick` manipulable.**
+  El quórum cuenta a todos los presentes, incluidos AFK, espectadores y el propio acusado, que además puede votar por sí mismo (`managers/votes.js:71-82`).
+  - Contar solo votantes válidos, excluir al acusado y definir si cuentan espectadores/AFK.
+
+### Pendientes
+
+- [ ] **[PENDIENTE] Apagado ordenado (SIGINT/SIGTERM).**
+  `_handleExit` llama a `process.exit()` inmediatamente (`core/Bootstrapper.js:199-202`): se pierden las stats del partido en curso, los guardados pendientes y los envíos al webhook.
+  - Detener timers, guardar stats, esperar la API y cerrar la sala antes de salir.
+
+---
+
+## P2 — Media
+
+### Bugs
+
+- [ ] **[BUG] La votación no se cancela si el acusado se va.**
+  `VoteManager` conserva `playerToKick` y sigue sumando votos aunque el jugador haya salido o haya terminado el partido (`managers/votes.js`). Puede terminar en un `kickPlayer` sobre un ID inexistente.
+  - Escuchar `onPlayerLeave`/fin de partido y reiniciar la votación.
+
+- [ ] **[BUG] `!sugerencia` confirma aunque la API falle.**
+  `SuggestionService.create` devuelve `null` si la API falla, pero el comando siempre responde “recibida” (`commands/list.js:118-131`).
+  - Verificar el resultado y avisar el error.
+
+- [ ] **[BUG] Autogol mal clasificado si el jugador cambia de equipo.**
+  `handleGoal` compara el equipo actual del último pateador con el equipo que convirtió, no el equipo que tenía al patear (`managers/stats.js:100-115`).
+  - Guardar el equipo junto con `lastKicker`.
+
+- [ ] **[BUG] `!me` muestra warns desactualizados.**
+  `!adminwarn` actualiza la API, pero no `session.persistence.warns`; `!me` sigue mostrando el valor viejo hasta que el jugador se reconecta (`commands/list.js:102-113`).
+  - Actualizar la caché local con la respuesta de la API.
+
+### Mejoras
+
+- [ ] **[MEJORA] Persistir stats en paralelo y con reintento.**
+  `saveAllStats` guarda jugador por jugador de forma secuencial (`managers/stats.js:60-73`), demorando el reinicio del partido. Usar `Promise.allSettled` con concurrencia limitada y reintento/registro por jugador.
+
+- [ ] **[MEJORA] Más feedback en comandos de moderación.**
+  `!adminwarn`/`!adminban` no informan si la API devuelve 404/500 o si el objetivo no está en la DB (`commands/list.js:164-218`). Agregar mensajes claros al ejecutor.
+
+- [ ] **[MEJORA] `!help` no muestra descripciones ni alias.**
+  El campo `description` de los comandos existe pero no se usa (`commands/list.js`). Mostrar descripción y alias mejora la usabilidad.
+
+- [ ] **[MEJORA] No loguear como error los 404 esperados.**
+  Cada ingreso sin ban y cada jugador nuevo generan `[API ERROR] ... 404` (`api/apiClient.js:37-39`), ensuciando `errores.log`. Tratar 404 como “no encontrado” normal en los servicios y reservar `ERROR` para fallas reales.
+
+- [ ] **[MEJORA] Reintentar la carga del jugador si falla el alta.**
+  Si `PlayerService.create` falla (por ejemplo, 400 por carrera), `onJoin` sigue con datos locales y el jugador no queda registrado; conviene reintentar un `GET` antes de continuar (`handlers/roomEvents.js:40-50`).
+
+- [ ] **[MEJORA] Normalizar tipos en `playersDTO`.**
+  `toPlayerDTO` copia los valores de la API sin coerción (`models/playersDTO.js`). Convertir números/booleanos y fechas (especialmente `mutedUntil`) evita comparaciones inconsistentes.
+
+### Pendientes (infraestructura / operación)
+
+- [ ] **[PENDIENTE] Iniciar el VPS.**
+- [ ] **[PENDIENTE] Gestión de procesos con PM2** (reinicio automático, logs, arranque al bootear).
+- [ ] **[PENDIENTE] Formalizar el rol de moderador (`mod`).**
+  El valor ya existe en el schema de Players y en `ROLE_LEVELS`; falta definir asignación, permisos y alcance. Hoy `!adminkick` y `!adminwarn` ya usan nivel 1, pero no hay flujo para otorgar el rol.
+
+---
+
+## P3 — Baja / Deuda técnica
+
+- [ ] **[DEUDA TÉCNICA] No hay tests ni lint/format.**
+  `package.json` de la raíz define `jest`, pero no hay archivos de test; el bot no tiene script de lint. Agregar al menos tests de `StateManager`, rotación y anti-flood.
+
+- [ ] **[DEUDA TÉCNICA] Falta `.env.example`.**
+  El README y `roomConfig` lo mencionan, pero no existe en el repo. Agregar el archivo con todas las variables (sin secretos).
+
+- [ ] **[DEUDA TÉCNICA] `haxball.js` no termina el proceso si falla el arranque.**
+  El `catch` de `initRoom` loguea el error pero deja el proceso vivo sin sala (`core/haxball.js:34-37`). Usar `process.exitCode = 1` o reintentar.
+
+- [ ] **[DEUDA TÉCNICA] `startGame()` en el arranque.**
+  `_configureRoom` inicia partida sin jugadores (`core/Bootstrapper.js:70-77`), lo que dispara `onGameStart`, grabación y tracking vacíos antes de que entre el primero. Evaluar iniciar recién con el primer jugador o al asignar equipos.
+
+- [ ] **[DEUDA TÉCNICA] `TerminalHandler` usa el singleton `State` directamente.**
+  Rompe el patrón de inyección por contexto del resto de los módulos (`commands/TerminalHandler.js:2`). Usar `context.state`.
+
+- [ ] **[DEUDA TÉCNICA] `logger.sugerencia` usa mal el parámetro de categoría.**
+  Pasa `"Sugerencia de X"` como categoría y el mensaje como contenido (`utils/logger.js:37`); el log queda con una categoría arbitraria. Agregar una categoría `suggestion` real.
+
+- [ ] **[DEUDA TÉCNICA] Código/dependencias sin uso.**
+  Revisar y eliminar si no hay plan inmediato:
+  - `export { ROLE_LEVELS }` en `commands/list.js` (nadie lo importa desde ahí).
+  - Dependencia `dotenv` en `apps/bot/package.json` (se usa `--env-file`).
+  - `StatsManager.getPlayerPlayTime` (`managers/stats.js:159-162`).
+  - `PlayerService.getAll`, `BansService.getAll`, `KitsService.get/update/delete`, `SuggestionService.getAll/updateStatus` (sin consumidores actuales en el bot).
+  - `webhook.sendMessage` (sin consumidores actuales).
+
+- [ ] **[DEUDA TÉCNICA] Documentar la diferencia entre `ADMIN_AUTH` y el rol de la DB.**
+  `ADMIN_AUTH` da admin de sala, pero los comandos se autorizan por el rol de la DB (documentado en README). Conviene dejarlo explícito también en el código/comentarios para evitar confusiones al operar.
+
+- [ ] **[DEUDA TÉCNICA] Revisar el manejo de errores de `logger.write`.**
+  Si falla la escritura (permisos, disco lleno), la excepción se propaga dentro de un handler de Haxball. Envolver en `try/catch` y como mínimo escribir a `console.error`.
+
+---
+
+## Notas
+
+- `state.js` ya fue simplificado (campos muertos eliminados y factory `createMatchStats`), pero los bugs de persistencia de mute, doble conteo y limbo siguen vigentes.
+- Los logs actuales (`apps/bot/logs/`) muestran 404 esperados registrados como error y no tienen rotación.
+- No se modificó código del bot para generar este listado; solo se relevó el estado actual.
