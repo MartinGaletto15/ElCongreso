@@ -64,7 +64,16 @@ export class StatsManager {
             const payload = this.state.prepareUpdatePayload(p);
             if (payload) {
                 try {
-                    await PlayerService.update(session.meta.auth, payload);
+                    const saved = await PlayerService.update(session.meta.auth, payload);
+
+                    // Sin confirmación de la API no tocamos la sesión: el
+                    // partido queda pendiente para reintentarse sin duplicar.
+                    if (!saved) {
+                        logger.error(`[Stats] La API no confirmó el guardado de ${p.name}; se mantiene la sesión para reintentar.`);
+                        continue;
+                    }
+
+                    this.state.commitMatchStats(p.id);
                     this.state.resetMatchStats(p.id);
                 } catch (err) {
                     logger.error(`[Stats] Error al guardar a ${p.name}: ${err}`);

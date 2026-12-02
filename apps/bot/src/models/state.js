@@ -63,37 +63,57 @@ class StateManager {
         return this.sessions.get(playerId) || this.limbo.get(playerId);
     }
 
+    /**
+     * Construye el payload con los totales que resultarían de aplicar el
+     * partido en curso, SIN mutar la persistencia local. La sesión queda
+     * intacta hasta que la API confirme el guardado (commitMatchStats).
+     */
     prepareUpdatePayload(player) {
         const session = this.sessions.get(player.id);
         if (!session) return null;
 
-        const { persistence: db, match } = session;
+        const { persistence: db, match, status } = session;
+        const won = status.isWinning === true;
+        const lost = status.isWinning === false;
 
-        // Actualizamos la persistencia local en memoria
+        // Retornamos el payload limpio para el servicio de Fetch
+        return {
+            name: player.name,
+            goals: db.goals + match.goals,
+            assists: db.assists + match.assists,
+            ownGoals: db.ownGoals + match.ownGoals,
+            touches: db.touches + match.touches,
+            reputation: db.reputation,
+            mvps: db.mvps + match.mvps,
+            wins: db.wins + (won ? 1 : 0),
+            losses: db.losses + (lost ? 1 : 0)
+        };
+    }
+
+    /**
+     * Aplica el incremento del partido a la persistencia local. Debe llamarse
+     * solo después de que la API confirmó el guardado, para no duplicar las
+     * estadísticas si la petición falla y se reintenta.
+     */
+    commitMatchStats(playerId) {
+        const session = this.sessions.get(playerId);
+        if (!session) return false;
+
+        const { persistence: db, match, status } = session;
+
         db.goals += match.goals;
         db.assists += match.assists;
         db.ownGoals += match.ownGoals;
         db.touches += match.touches;
         db.mvps += match.mvps;
 
-        if (session.status.isWinning) {
+        if (status.isWinning === true) {
             db.wins += 1;
-        } else if (session.status.isWinning === false) {
+        } else if (status.isWinning === false) {
             db.losses += 1;
         }
 
-        // Retornamos el payload limpio para el servicio de Fetch
-        return {
-            name: player.name,
-            goals: db.goals,
-            assists: db.assists,
-            ownGoals: db.ownGoals,
-            touches: db.touches,
-            reputation: db.reputation,
-            mvps: db.mvps,
-            wins: db.wins,
-            losses: db.losses
-        };
+        return true;
     }
 
     resetMatchStats(playerId) {
