@@ -76,6 +76,12 @@ class StateManager {
         const won = status.isWinning === true;
         const lost = status.isWinning === false;
 
+        // El mute vive en la persistencia y debe viajar con cada guardado;
+        // si no hay mute activo se envía null para limpiarlo en la DB.
+        const mutedUntil = db.isMuted
+            ? new Date(db.mutedUntil || 0).toISOString()
+            : null;
+
         // Retornamos el payload limpio para el servicio de Fetch
         return {
             name: player.name,
@@ -86,7 +92,9 @@ class StateManager {
             reputation: db.reputation,
             mvps: db.mvps + match.mvps,
             wins: db.wins + (won ? 1 : 0),
-            losses: db.losses + (lost ? 1 : 0)
+            losses: db.losses + (lost ? 1 : 0),
+            isMuted: db.isMuted ?? false,
+            mutedUntil
         };
     }
 
