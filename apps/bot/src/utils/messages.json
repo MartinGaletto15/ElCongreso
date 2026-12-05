@@ -28,6 +28,7 @@
         "VICTORY_SUMMARY": "🏆 ¡Final del partido!\n⚽ Resultado: Rojo {{scoreRed}} - Azul {{scoreBlue}}",
         "TEAM_REBALANCE": "⚖️ DNU de Reasignación: {{name}} pasa al Bloque {{team}}",
         "TEAM_SHUFFLE": "⚖️ ¡No hay suplentes! Se han mezclado los equipos 🔄",
+        "DRAW_TEAMS_STAY": "🤝 Empate: ambos bloques permanecen en cancha.",
         "EMPTY_BENCH": "⚠️ El Bloque {{team}} queda con una banca vacía.",
         "REPLACEMENT_JURA": "📜 Jura y asume la banca (Reemplazo) {{name}}.",
         "KITS_SELECTED": "🏛️ Duelo seleccionado: {{home}} vs {{away}}",

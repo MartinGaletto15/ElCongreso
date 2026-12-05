@@ -220,16 +220,26 @@ export class GameEventManager {
     }
 
     _updateWinnerStatus(scores) {
+        // En empate no hay ganador: nadie suma victoria ni derrota.
+        const isDraw = scores.red === scores.blue;
         const winningTeam = scores.red > scores.blue ? 1 : 2;
+
         this.room.getPlayerList().forEach(p => {
             const session = this.state.getSession(p.id);
             if (session && p.team !== 0) {
-                session.status.isWinning = (p.team === winningTeam);
+                session.status.isWinning = isDraw ? undefined : (p.team === winningTeam);
             }
         });
     }
 
     async _handleRotation(scores, matchDuration) {
+        // Un empate no corona a ningún equipo: se mantienen ambos en cancha y
+        // los suplentes esperan al próximo partido.
+        if (scores.red === scores.blue) {
+            this.notify.info(t("MATCH.DRAW_TEAMS_STAY"));
+            return;
+        }
+
         const waitingReserves = this.teams._getAvailableReserves();
 
         if (waitingReserves.length === 0) {

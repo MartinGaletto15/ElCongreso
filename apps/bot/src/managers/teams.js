@@ -56,6 +56,9 @@ export class TeamManager {
     }
 
     handleWinnersStay(scores, matchDuration) {
+        // Sin ganador no hay "gana queda": ambos equipos conservan su lugar.
+        if (scores.red === scores.blue) return;
+
         const winningTeam = scores.red > scores.blue ? 1 : 2;
         const losingTeam = winningTeam === 1 ? 2 : 1;
         const currentLosers = this._getPlayersByTeam(losingTeam);
