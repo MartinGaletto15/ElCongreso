@@ -3,24 +3,33 @@ import { logger } from '../utils/logger.js';
 const API_URL = process.env.URL;
 const BOT_SECRET = process.env.BOT_SECRET;
 
+// Una API colgada no debe bloquear los eventos de Haxball (por ejemplo, onJoin
+// espera la respuesta antes de crear la sesión del jugador).
+const DEFAULT_TIMEOUT = 5000;
+
 async function request(endpoint, options = {}) {
     const url = `${API_URL}${endpoint}`;
+    const { token, timeout = DEFAULT_TIMEOUT, ...fetchOptions } = options;
 
     const headers = {
         'Content-Type': 'application/json',
-        ...options.headers
+        ...fetchOptions.headers
     };
 
-    if (options.token) {
-        headers['Authorization'] = `Bearer ${options.token}`;
+    if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
     } else if (BOT_SECRET) {
         headers['x-bot-secret'] = BOT_SECRET;
     }
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeout);
+
     try {
         const response = await fetch(url, {
-            ...options,
-            headers
+            ...fetchOptions,
+            headers,
+            signal: controller.signal
         });
 
         const status = response.status;
@@ -35,13 +44,20 @@ async function request(endpoint, options = {}) {
         }
 
         if (!response.ok) {
-            logger.error(`[API ERROR] ${options.method || 'GET'} ${endpoint} | Status: ${status}`);
+            logger.error(`[API ERROR] ${fetchOptions.method || 'GET'} ${endpoint} | Status: ${status}`);
         }
 
         return { ok: response.ok, status, data };
     } catch (error) {
+        if (error.name === 'AbortError') {
+            logger.error(`[API TIMEOUT] ${fetchOptions.method || 'GET'} ${endpoint} | Sin respuesta en ${timeout}ms`);
+            return { ok: false, status: 504, data: null };
+        }
+
         logger.error(`[API FATAL] Error de red en ${endpoint}: ${error.message}`);
         return { ok: false, status: 500, data: null };
+    } finally {
+        clearTimeout(timer);
     }
 }
 
