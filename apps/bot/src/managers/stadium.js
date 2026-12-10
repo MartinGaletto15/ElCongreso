@@ -20,7 +20,10 @@ export class StadiumManager {
     async updateStadium({ restart = true } = {}) {
         if (this.isChangingMap) return;
 
+        // Solo cuentan los jugadores en cancha (team !== 0); los espectadores
+        // no deben influir en la elección del recinto.
         const activeCount = this.room.getPlayerList().filter(p => {
+            if (p.team === 0) return false;
             const session = this.state.getSession(p.id);
             return session && !session.status.isAfk;
         }).length;
