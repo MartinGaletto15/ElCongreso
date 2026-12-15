@@ -233,15 +233,19 @@ export const commands = [
         name: "info",
         permission: 3,
         execute: (ctx, player, args) => {
-            const targetId = parseInt(args[0]);
+            const targetId = parseInt(args[0], 10);
+            if (isNaN(targetId)) return ctx.notify.alert("Uso: !info [id]", player.id, true);
+
             const target = ctx.room.getPlayer(targetId);
             const session = ctx.state.getSession(targetId);
             if (!target || !session) return ctx.notify.alert("Ciudadano no encontrado.", player.id);
 
+            const auth = session.meta.auth ? `${session.meta.auth.slice(0, 15)}...` : "sin auth";
             const info = `PERFIL: ${target.name} (ID: ${target.id})\n` +
                 `AFK: ${session.status.isAfk} | Rango: ${session.persistence.role}\n` +
-                `Auth: ${session.meta.auth.slice(0, 15)}...`;
-            ctx.notify.debug(info, player.id);
+                `Auth: ${auth}`;
+            ctx.notify.infoSmall(info, player.id);
+            logger.debug(`!info ${player.name} -> ${info.replace(/\n/g, " | ")}`);
         }
     }
 ];
