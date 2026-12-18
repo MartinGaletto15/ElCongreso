@@ -15,12 +15,23 @@ class StateManager {
     constructor() {
         this.sessions = new Map(); // Gestión de sesiones por ID de Haxball
         this.limbo = new Map(); // Sesiones eliminadas recientemente para evitar race conditions (Limbo)
+        this.limboTimers = new Map(); // Timers de limpieza del limbo por jugador
+    }
+
+    _clearLimboTimer(playerId) {
+        const timer = this.limboTimers.get(playerId);
+        if (timer) {
+            clearTimeout(timer);
+            this.limboTimers.delete(playerId);
+        }
     }
 
     // --- GESTIÓN DE MEMORIA ---
 
     createSession(player, dbData) {
-        // Al crear una sesión nueva, limpiamos cualquier rastro del ID en el limbo para evitar conflictos
+        // Al crear una sesión nueva, limpiamos cualquier rastro del ID en el limbo
+        // y cancelamos su timer para que no borre una sesión futura.
+        this._clearLimboTimer(player.id);
         this.limbo.delete(player.id);
 
         // El DTO limpia y estructura los datos de la DB inmediatamente
@@ -138,13 +149,18 @@ class StateManager {
         if (session) {
             // El motor de Haxball dispara Leave y Kick casi simultáneamente.
             // Movemos la sesión a un "Limbo" temporal por 5 segundos antes de borrarla definitivamente.
+            this._clearLimboTimer(playerId);
             this.limbo.set(playerId, session);
             this.sessions.delete(playerId);
 
-            // Limpieza automática tras 5 segundos para no saturar la memoria
-            setTimeout(() => {
+            // Limpieza automática tras 5 segundos para no saturar la memoria.
+            // Guardamos el handle para poder cancelarlo si el jugador vuelve a entrar.
+            const timer = setTimeout(() => {
                 this.limbo.delete(playerId);
+                this.limboTimers.delete(playerId);
             }, 5000);
+            timer.unref?.();
+            this.limboTimers.set(playerId, timer);
         }
     }
 }
